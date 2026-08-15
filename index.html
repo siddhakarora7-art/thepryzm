@@ -1,570 +1,4058 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pryzm — Bro, Do You Actually Need This?</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --bg: #0b0b0f;
-    --bg-soft: #111117;
-    --ink: #f3f2f7;
-    --ink-dim: #9a97ab;
-    --ink-faint: #5f5c72;
-    --violet: #6c4dff;
-    --violet-soft: rgba(108,77,255,0.14);
-    --blue: #4d9fff;
-    --line: rgba(255,255,255,0.08);
-  }
-  *{margin:0;padding:0;box-sizing:border-box;}
-  html{scroll-behavior:smooth;}
-  body{
-    background:var(--bg);
-    color:var(--ink);
-    font-family:'Inter',sans-serif;
-    overflow-x:hidden;
-    -webkit-font-smoothing:antialiased;
-  }
-  ::selection{background:var(--violet);color:#fff;}
-  a{color:inherit;}
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pryzm | Money, split into clarity</title>
+    <style>
+:root {
+  --ink: #eef0f4;
+  --deep: #030303;
+  --deep-2: #0a0a0b;
+  --muted: #9a9aa3;
+  --glass: rgba(255, 255, 255, 0.05);
+  --glass-strong: rgba(255, 255, 255, 0.09);
+  --line: rgba(255, 255, 255, 0.1);
+  --cyan: #55d7ff;
+  --blue: #5f73ff;
+  --pink: #9b7bff;
+  --orange: #7f66ff;
+  --green: #6f5cff;
+  --lime: #b399ff;
+  --silver: #c7c9d1;
+  --shadow: 0 28px 90px rgba(0, 0, 0, 0.65);
+}
 
-  .noise{
-    position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0.025;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 50% 24%, rgba(120, 120, 135, 0.14), transparent 33%),
+    radial-gradient(circle at 64% 42%, rgba(85, 215, 255, 0.05), transparent 26%),
+    radial-gradient(circle at 42% 76%, rgba(155, 123, 255, 0.06), transparent 34%),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.015) 0px, rgba(255, 255, 255, 0.015) 1px, transparent 1px, transparent 5px),
+    linear-gradient(160deg, #050505 0%, #0b0b0d 42%, #020202 100%);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 52px 52px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), transparent);
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: #030303;
+  animation: introFade 2000ms ease forwards;
+  animation-delay: 1500ms;
+}
+
+.intro-overlay.done {
+  display: none;
+}
+
+.intro-beam {
+  position: absolute;
+  left: 50%;
+  top: -10%;
+  width: 3px;
+  height: 55%;
+  background: linear-gradient(to bottom, transparent, white 80%);
+  transform: translateX(-50%);
+  opacity: 0;
+  animation: introBeamDrop 550ms ease forwards;
+}
+
+.intro-prism {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  opacity: 0;
+  animation: introPrismShow 400ms ease forwards;
+  animation-delay: 480ms;
+}
+
+.intro-prism span {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(50% 0, 100% 86%, 0 86%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(95, 115, 255, 0.4));
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  filter: drop-shadow(0 0 26px rgba(255, 255, 255, 0.5));
+}
+
+.intro-ray {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 6px;
+  border-radius: 999px;
+  opacity: 0;
+  transform-origin: left center;
+}
+
+.intro-ray-a {
+  background: linear-gradient(90deg, #55d7ff, transparent);
+  transform: rotate(-26deg);
+  animation: introRayFire 550ms ease forwards;
+  animation-delay: 820ms;
+}
+
+.intro-ray-b {
+  background: linear-gradient(90deg, #7f66ff, transparent);
+  transform: rotate(6deg);
+  animation: introRayFire 550ms ease forwards;
+  animation-delay: 900ms;
+}
+
+.intro-ray-c {
+  background: linear-gradient(90deg, #9b7bff, transparent);
+  transform: rotate(32deg);
+  animation: introRayFire 550ms ease forwards;
+  animation-delay: 980ms;
+}
+
+.intro-word {
+  position: absolute;
+  bottom: 30%;
+  margin: 0;
+  color: white;
+  font-weight: 950;
+  font-size: 1.6rem;
+  letter-spacing: 0.22em;
+  opacity: 0;
+  animation: introWordShow 500ms ease forwards;
+  animation-delay: 1100ms;
+}
+
+@keyframes introBeamDrop {
+  to {
+    top: 0;
+    height: 42%;
+    opacity: 1;
+  }
+}
+
+@keyframes introPrismShow {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes introRayFire {
+  from {
+    width: 0;
+    opacity: 0;
+  }
+  to {
+    width: 46vw;
+    opacity: 0.9;
+  }
+}
+
+@keyframes introWordShow {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes introFade {
+  0% {
+    opacity: 1;
+    visibility: visible;
+  }
+  99% {
+    opacity: 0;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-overlay {
+    display: none;
+  }
+}
+
+#prismCanvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  opacity: 0.82;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 18px;
+  align-items: center;
+  padding: 14px clamp(16px, 4vw, 58px);
+  background: rgba(5, 5, 8, 0.78);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(22px);
+}
+
+.brand,
+nav a,
+.primary-btn {
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 950;
+  letter-spacing: 0;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 20px;
+  color: transparent;
+  background: linear-gradient(135deg, #6d7cff, #9b7bff);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  border-radius: 0;
+  box-shadow: 0 0 24px rgba(109, 124, 255, 0.46);
+}
+
+nav {
+  justify-self: end;
+  display: flex;
+  gap: clamp(12px, 3vw, 30px);
+  font-size: 0.93rem;
+  font-weight: 850;
+}
+
+nav a {
+  color: #dbe7ff;
+  opacity: 0.84;
+}
+
+nav a:hover {
+  opacity: 1;
+}
+
+.nav-feature {
+  color: white;
+  opacity: 1;
+  padding: 8px 12px;
+  background: linear-gradient(135deg, #5f73ff, #8b6dff);
+  border-radius: 8px;
+}
+
+.topbar-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.mini-btn,
+.glass-btn,
+.primary-btn,
+.text-btn {
+  position: relative;
+  overflow: hidden;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-weight: 950;
+  transition: box-shadow 200ms ease, transform 200ms ease;
+}
+
+.mini-btn:hover,
+.glass-btn:hover,
+.primary-btn:hover,
+.text-btn:hover {
+  box-shadow: 0 0 0 3px rgba(85, 215, 255, 0.22);
+  transform: translateY(-1px);
+}
+
+.mini-btn:active,
+.glass-btn:active,
+.primary-btn:active,
+.text-btn:active {
+  transform: scale(0.95);
+}
+
+.btn-ripple {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  transform: translate(-50%, -50%) scale(0);
+  pointer-events: none;
+  animation: rippleOut 550ms ease-out forwards;
+}
+
+@keyframes rippleOut {
+  to {
+    transform: translate(-50%, -50%) scale(18);
+    opacity: 0;
+  }
+}
+
+.mini-btn,
+.glass-btn {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(16px);
+}
+
+.glass-btn.dark {
+  color: #101529;
+  background: white;
+}
+
+.primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: white;
+  background: linear-gradient(135deg, #3d3f4a, #1a1a1e 46%, #55d7ff22), linear-gradient(135deg, #2a2c36, #101014);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.text-btn {
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.setup-complete .hero,
+.setup-complete .onboard:not(:target),
+body:not(.setup-complete) .dashboard,
+body:not(.setup-complete) .goals-section,
+body:not(.setup-complete) .buy-section {
+  display: none;
+}
+
+.hero,
+.onboard,
+.dashboard,
+.goals-section,
+.buy-section,
+footer {
+  width: min(1180px, calc(100% - 32px));
+  margin-inline: auto;
+}
+
+.hero {
+  min-height: calc(100vh - 66px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.86fr);
+  gap: clamp(28px, 5vw, 70px);
+  align-items: center;
+  padding-block: 58px;
+}
+
+.hero-copy {
+  max-width: 760px;
+}
+
+.eyebrow,
+.label {
+  margin: 0;
+  color: var(--cyan);
+  font-size: 0.78rem;
+  font-weight: 950;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+h1,
+h2 {
+  margin-bottom: 0;
+  letter-spacing: 0;
+  line-height: 0.9;
+}
+
+h1 {
+  margin-top: 14px;
+  font-size: clamp(3.4rem, 8.5vw, 8rem);
+}
+
+h2 {
+  font-size: clamp(2rem, 4.8vw, 4.2rem);
+}
+
+h3 {
+  margin-bottom: 0;
+}
+
+.hero-text,
+.section-heading p:not(.eyebrow),
+.dash-hero p,
+.panel p,
+footer {
+  color: var(--muted);
+  line-height: 1.58;
+}
+
+.hero-text {
+  max-width: 620px;
+  margin: 24px 0 30px;
+  font-size: clamp(1.06rem, 2vw, 1.28rem);
+}
+
+.proof-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 660px;
+  margin-bottom: 22px;
+}
+
+.proof-row span {
+  padding: 12px;
+  color: #dbe7ff;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.proof-row strong {
+  display: block;
+  color: #b9a9ff;
+  font-size: 1.25rem;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.prism-stage {
+  position: relative;
+  min-height: 520px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.095), rgba(255, 255, 255, 0.035)),
+    radial-gradient(circle at 50% 40%, rgba(98, 82, 255, 0.22), transparent 44%);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  backdrop-filter: blur(18px);
+}
+
+.prism-stage::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: conic-gradient(from 0deg, transparent, rgba(95, 115, 255, 0.18), transparent, rgba(155, 123, 255, 0.16), transparent);
+  animation: spin 16s linear infinite;
+}
+
+.prism-core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 210px;
+  height: 210px;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 34px rgba(109, 124, 255, 0.35));
+  animation: float 5s ease-in-out infinite;
+}
+
+.prism-core span {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(50% 0, 100% 86%, 0 86%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(95, 115, 255, 0.34), rgba(155, 123, 255, 0.28));
+  border: 1px solid rgba(255, 255, 255, 0.34);
+}
+
+.prism-core span:nth-child(2) {
+  transform: rotate(120deg);
+  background: linear-gradient(135deg, rgba(85, 215, 255, 0.42), rgba(255, 255, 255, 0.14));
+}
+
+.prism-core span:nth-child(3) {
+  transform: rotate(240deg);
+  background: linear-gradient(135deg, rgba(155, 123, 255, 0.5), rgba(91, 124, 250, 0.18));
+}
+
+.beam {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 55%;
+  height: 18px;
+  transform-origin: left center;
+  filter: blur(0.5px);
+  opacity: 0.88;
+}
+
+.beam-a {
+  background: linear-gradient(90deg, rgba(95, 115, 255, 0.9), transparent);
+  transform: rotate(-18deg);
+}
+
+.beam-b {
+  background: linear-gradient(90deg, rgba(155, 123, 255, 0.9), transparent);
+  transform: rotate(12deg);
+}
+
+.beam-c {
+  background: linear-gradient(90deg, rgba(85, 215, 255, 0.72), transparent);
+  transform: rotate(42deg);
+}
+
+.orbit {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 54px;
+  color: white;
+  border-radius: 8px;
+  font-weight: 950;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.24);
+  animation: bob 4s ease-in-out infinite;
+}
+
+.orbit-one {
+  right: 12%;
+  top: 18%;
+  background: #5f73ff;
+}
+
+.orbit-two {
+  left: 10%;
+  bottom: 20%;
+  background: #7b68ff;
+  animation-delay: -1.4s;
+}
+
+.orbit-three {
+  right: 18%;
+  bottom: 14%;
+  background: #9b7bff;
+  animation-delay: -2.2s;
+}
+
+.onboard,
+.dashboard,
+.goals-section,
+.buy-section {
+  padding-top: 74px;
+}
+
+.section-heading {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.section-heading.small h2 {
+  font-size: clamp(2rem, 4vw, 3.4rem);
+}
+
+.setup-grid,
+.panel,
+.dash-hero {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.02) 40%, rgba(255, 255, 255, 0.05)),
+    linear-gradient(145deg, #131315, #0a0a0b);
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(22px);
+}
+
+.data-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 13px 16px;
+  border: 1px solid rgba(85, 215, 255, 0.28);
+  border-radius: 8px;
+  background: rgba(85, 215, 255, 0.06);
+}
+
+.data-notice-icon {
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+
+.data-notice p {
+  margin: 0;
+  color: #cfe9f5;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.data-notice p a {
+  color: var(--cyan);
+  font-weight: 850;
+}
+
+.setup-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: clamp(18px, 3vw, 32px);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+  color: #eaf2ff;
+  font-weight: 900;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 14px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  outline: none;
+}
+
+.field select,
+.field input {
+  color: white;
+}
+
+.field option {
+  color: #111827;
+}
+
+.field input:focus,
+.field select:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 4px rgba(55, 232, 255, 0.16);
+}
+
+.input-wrap {
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+  padding-left: 14px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+}
+
+.input-wrap span {
+  color: var(--cyan);
+  font-weight: 950;
+}
+
+.input-wrap input {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dash-hero {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: center;
+  padding: clamp(18px, 3vw, 34px);
+  margin-bottom: 18px;
+}
+
+.dash-hero h2 {
+  font-size: clamp(2rem, 4.4vw, 4rem);
+}
+
+.score-hero {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: clamp(20px, 4vw, 40px);
+  padding: clamp(22px, 4vw, 40px);
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 12% 20%, rgba(95, 115, 255, 0.16), transparent 46%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(22px);
+}
+
+.score-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(160px, 22vw, 220px);
+  height: clamp(160px, 22vw, 220px);
+  border-radius: 50%;
+  background: conic-gradient(#55d7ff var(--score, 50%), rgba(255, 255, 255, 0.08) 0);
+  box-shadow: 0 0 60px rgba(85, 215, 255, 0.16);
+}
+
+.score-ring::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border-radius: 50%;
+  background: #060607;
+}
+
+.score-ring-num,
+.score-ring-label {
+  position: relative;
+  z-index: 1;
+}
+
+.score-ring-num {
+  display: block;
+  font-size: clamp(2.6rem, 5vw, 3.8rem);
+  font-weight: 950;
+  line-height: 1;
+  color: white;
+}
+
+.score-ring-label {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-weight: 900;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.score-hero-copy h3 {
+  font-size: clamp(1.6rem, 3vw, 2.3rem);
+  margin-bottom: 6px;
+}
+
+.score-hero-copy p:not(.eyebrow) {
+  max-width: 420px;
+  margin-bottom: 16px;
+}
+
+.journey-label {
+  margin: 22px 0 10px;
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+  opacity: 0.86;
+}
+
+.metric-card {
+  min-height: 96px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(14px);
+}
+
+.metric-card span {
+  display: block;
+  color: var(--muted);
+  font-weight: 850;
+  font-size: 0.82rem;
+}
+
+.metric-card strong {
+  display: block;
+  margin-top: 8px;
+  color: white;
+  font-size: clamp(1.05rem, 1.8vw, 1.4rem);
+  line-height: 1.05;
+}
+
+.metric-card.money strong {
+  color: #8ea0ff;
+}
+
+.metric-card.save strong {
+  color: #b9a9ff;
+}
+
+.metric-card.scan strong {
+  color: #7d8dff;
+}
+
+.metric-card.goal strong {
+  color: #a684ff;
+}
+
+@media (max-width: 700px) {
+  .score-hero {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+  .score-hero-copy p:not(.eyebrow) {
+    margin-inline: auto;
+  }
+}
+
+.app-shell,
+.goal-layout,
+.buy-tool {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(310px, 0.85fr);
+  gap: 18px;
+}
+
+.panel {
+  padding: clamp(18px, 3vw, 30px);
+}
+
+.compact {
+  max-width: 420px;
+}
+
+.profile-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.profile-card {
+  min-height: 104px;
+  padding: 14px;
+  text-align: left;
+  color: white;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+}
+
+.profile-card strong,
+.profile-card span {
+  display: block;
+}
+
+.profile-card span {
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.profile-card.active {
+  background: linear-gradient(135deg, rgba(95, 115, 255, 0.74), rgba(155, 123, 255, 0.62));
+  transform: translateY(-2px);
+}
+
+.profile-card.active span {
+  color: white;
+}
+
+.prism-split {
+  display: grid;
+  grid-template-columns: 120px 96px 1fr;
+  align-items: center;
+  gap: 14px;
+  min-height: 120px;
+  margin: 16px 0;
+  padding: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.money-input {
+  color: #b9a9ff;
+  font-weight: 950;
+}
+
+.mini-prism {
+  width: 86px;
+  height: 86px;
+  clip-path: polygon(50% 0, 100% 86%, 0 86%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(95, 115, 255, 0.34), rgba(155, 123, 255, 0.3));
+  filter: drop-shadow(0 0 20px rgba(109, 124, 255, 0.35));
+  animation: floatSmall 4s ease-in-out infinite;
+}
+
+.split-rays {
+  display: grid;
+  gap: 8px;
+}
+
+.ray {
+  position: relative;
+  width: min(100%, 270px);
+  padding: 7px 10px;
+  color: #06101e;
+  border-radius: 999px;
+  font-weight: 950;
+}
+
+.save-ray {
+  background: #7564ff;
+  color: white;
+}
+
+.invest-ray {
+  background: #5f73ff;
+  color: white;
+}
+
+.spend-ray {
+  background: #55d7ff;
+}
+
+.live-ray {
+  background: #9b7bff;
+  color: white;
+}
+
+.spectrum {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 14px;
+  margin-bottom: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.spectrum span {
+  animation: shimmer 3.6s ease-in-out infinite;
+}
+
+.results-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bucket {
+  min-height: 160px;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  transition: transform 220ms ease, background 220ms ease;
+  opacity: 0;
+  animation: cardIn 460ms ease forwards;
+}
+
+.bucket:nth-child(1) { animation-delay: 0ms; }
+.bucket:nth-child(2) { animation-delay: 70ms; }
+.bucket:nth-child(3) { animation-delay: 140ms; }
+.bucket:nth-child(4) { animation-delay: 210ms; }
+
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.bucket h3 {
+  margin-top: 8px;
+}
+
+.bucket:hover {
+  transform: translateY(-4px);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.bucket strong {
+  display: block;
+  margin-top: 10px;
+  font-size: clamp(1.3rem, 2vw, 1.9rem);
+}
+
+.bucket p {
+  margin: 12px 0 0;
+}
+
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: 0 0 18px currentColor;
+}
+
+.coach-panel {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(95, 115, 255, 0.22), transparent 44%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.095), rgba(255, 255, 255, 0.04));
+}
+
+.coach-panel h2 {
+  font-size: clamp(2rem, 4vw, 3.2rem);
+}
+
+.ray-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin-bottom: 8px;
+  cursor: default;
+  animation: rayFloat 3.6s ease-in-out infinite;
+}
+
+.ray-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #55d7ff, #7f66ff, #9b7bff, #55d7ff);
+  filter: blur(6px);
+  opacity: 0.55;
+  animation: raySpin 5s linear infinite;
+}
+
+.ray-core {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #3a3d4a, #101012 70%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 0 26px rgba(85, 215, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.ray-eye {
+  width: 7px;
+  height: 7px;
+  background: #cdeeff;
+  border-radius: 50%;
+  box-shadow: 0 0 6px rgba(205, 238, 255, 0.9);
+}
+
+.ray-avatar:hover .ray-eye {
+  animation: rayBlink 420ms ease;
+}
+
+.ray-avatar:hover .ray-core {
+  animation: rayLook 900ms ease;
+}
+
+.ray-avatar:hover .ray-ring {
+  animation-duration: 1.4s;
+}
+
+@keyframes rayFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes raySpin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes rayBlink {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes rayLook {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-3px);
+  }
+  70% {
+    transform: translateX(3px);
+  }
+}
+
+.ray-glasses {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: none;
+  place-items: center;
+  font-size: 1.6rem;
+}
+
+.ray-glasses.show {
+  display: grid;
+}
+
+.fingerprint-note {
+  margin-top: -6px;
+  font-size: 0.86rem;
+  opacity: 0.8;
+}
+
+.streak-card {
+  display: grid;
+  gap: 4px;
+  padding: 18px;
+  color: white;
+  background: linear-gradient(135deg, #536dff, #8b6dff);
+  border-radius: 8px;
+}
+
+.streak-value-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.streak-card strong {
+  font-size: 4.8rem;
+  line-height: 0.9;
+}
+
+.streak-fire {
+  display: none;
+  font-size: 2.2rem;
+  animation: fireFlicker 1.6s ease-in-out infinite;
+}
+
+.streak-fire.show {
+  display: inline-block;
+}
+
+@keyframes fireFlicker {
+  0%,
+  100% {
+    transform: scale(1) rotate(-3deg);
+    opacity: 1;
+  }
+  25% {
+    transform: scale(1.08) rotate(2deg);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(0.95) rotate(-2deg);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(1.05) rotate(3deg);
+    opacity: 0.92;
+  }
+}
+
+.goal-form,
+.buy-controls {
+  display: grid;
+  gap: 16px;
+}
+
+.goal-answer {
+  display: grid;
+  align-content: center;
+  gap: 14px;
+}
+
+.goal-answer strong {
+  color: var(--cyan);
+  font-size: clamp(2.8rem, 6vw, 5rem);
+  line-height: 0.9;
+}
+
+.goal-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.goal-item {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  min-height: 178px;
+  padding: 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(16px);
+  opacity: 0;
+  animation: cardIn 460ms ease forwards;
+  transition: transform 150ms ease;
+}
+
+.goal-item:nth-child(1) { animation-delay: 0ms; }
+.goal-item:nth-child(2) { animation-delay: 80ms; }
+.goal-item:nth-child(3) { animation-delay: 160ms; }
+.goal-item:nth-child(n+4) { animation-delay: 220ms; }
+
+.goal-item::before {
+  content: "";
+  position: absolute;
+  inset: auto -20% -50% -20%;
+  height: 80%;
+  background: radial-gradient(circle, rgba(55, 232, 255, 0.18), transparent 60%);
+}
+
+.goal-item > * {
+  position: relative;
+}
+
+.goal-item-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.delete-goal {
+  width: 34px;
+  height: 34px;
+  color: white;
+  background: rgba(255, 79, 216, 0.18);
+  border: 1px solid rgba(255, 79, 216, 0.42);
+  border-radius: 8px;
+  font-weight: 950;
+}
+
+.progress {
+  height: 10px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #536dff, #7f66ff, #a684ff);
+  width: 0;
+  transition: width 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.slider-field {
+  display: grid;
+  gap: 8px;
+  color: #eaf2ff;
+  font-weight: 900;
+}
+
+.slider-field input {
+  width: 100%;
+  accent-color: #8b6dff;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  color: #eaf2ff;
+  font-weight: 850;
+}
+
+.check-row input {
+  width: 20px;
+  height: 20px;
+  accent-color: #8b6dff;
+}
+
+.buy-answer {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 14px;
+  min-height: 430px;
+}
+
+.buy-answer.pulse {
+  animation: scanPulse 420ms ease;
+}
+
+@keyframes scanPulse {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.012);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.scan-ring {
+  display: grid;
+  place-items: center;
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  background: conic-gradient(#7f66ff var(--scan, 42%), rgba(255, 255, 255, 0.12) 0);
+  box-shadow: 0 0 42px rgba(109, 124, 255, 0.22);
+}
+
+.scan-ring span {
+  display: grid;
+  place-items: center;
+  width: 108px;
+  height: 108px;
+  color: white;
+  background: #080d1d;
+  border-radius: 50%;
+  font-size: 2.2rem;
+  font-weight: 950;
+}
+
+.verdict-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.verdict {
+  width: fit-content;
+  max-width: 100%;
+  padding: 9px 13px;
+  color: white;
+  background: var(--orange);
+  border-radius: 8px;
+  font-weight: 950;
+}
+
+.verdict.mood-yes {
+  animation: verdictBounce 550ms ease;
+}
+
+.verdict.mood-no {
+  animation: verdictShake 420ms ease;
+}
+
+.verdict.mood-wait {
+  animation: verdictPulse 650ms ease;
+}
+
+@keyframes verdictBounce {
+  0% {
+    transform: scale(0.85);
+  }
+  55% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes verdictShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes verdictPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+.verdict-emoji {
+  font-size: 1.5rem;
+  transform: scale(0);
+  animation: emojiPop 480ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes emojiPop {
+  0% {
+    transform: scale(0) rotate(-15deg);
+  }
+  70% {
+    transform: scale(1.25) rotate(6deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.score-stack {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.score-row {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  align-items: center;
+  gap: 10px;
+  color: #dbe7ff;
+  font-weight: 850;
+}
+
+.score-bar {
+  height: 9px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+
+.score-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #55d7ff, #5f73ff, #9b7bff);
+  width: 0;
+  transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.future-card {
+  width: 100%;
+  padding: 13px;
+  color: white;
+  background: linear-gradient(135deg, rgba(83, 109, 255, 0.94), rgba(155, 123, 255, 0.88));
+  border-radius: 8px;
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+.ray-quip {
+  margin: 2px 0 0;
+  color: #f0eaff;
+  font-size: 1.12rem;
+  font-weight: 900;
+  line-height: 1.34;
+}
+
+.alt-suggestion {
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px 13px;
+  color: #dbe7ff;
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+  border-radius: 8px;
+  font-weight: 850;
+  font-size: 0.92rem;
+}
+
+.alt-suggestion:empty {
+  display: none;
+}
+
+.deep-scan {
+  margin-top: 18px;
+}
+
+.deep-scan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.deep-scan-status {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.deep-scan.scanning .deep-scan-status {
+  color: var(--cyan);
+  animation: dsStatusPulse 900ms ease-in-out infinite;
+}
+
+.deep-scan-list {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.deep-scan-list li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #dbe7ff;
+  opacity: 0;
+  transform: translateY(6px);
+  animation: dsLineIn 420ms ease forwards;
+}
+
+.ds-icon {
+  color: var(--cyan);
+  font-weight: 950;
+}
+
+.deep-scan.scanning .deep-scan-list {
+  position: relative;
+  min-height: 60px;
+  overflow: hidden;
+}
+
+.deep-scan.scanning .deep-scan-list::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent, rgba(85, 215, 255, 0.14), transparent);
+  background-size: 200% 100%;
+  animation: dsShimmer 1.1s linear infinite;
+}
+
+@keyframes dsLineIn {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dsShimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes dsStatusPulse {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.simulator {
+  margin-top: 18px;
+  padding: clamp(16px, 3vw, 26px);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(22px);
+}
+
+.simulator-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.sim-side {
+  display: grid;
+  gap: 6px;
+  padding: 18px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: transform 220ms ease;
+}
+
+.sim-side:hover {
+  transform: translateY(-3px);
+}
+
+.sim-buy {
+  background: rgba(255, 90, 130, 0.09);
+  border-color: rgba(255, 90, 130, 0.28);
+}
+
+.sim-skip {
+  background: rgba(85, 215, 255, 0.08);
+  border-color: rgba(85, 215, 255, 0.3);
+}
+
+.sim-tag {
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 950;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sim-side strong {
+  font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+  line-height: 1.15;
+}
+
+.sim-buy strong {
+  color: #ff8fa8;
+}
+
+.sim-skip strong {
+  color: #7be3ff;
+}
+
+.sim-side p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.sim-divider {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-weight: 950;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .simulator-grid {
+    grid-template-columns: 1fr;
+  }
+  .sim-divider {
+    padding: 2px 0;
+  }
+}
+
+.scan-history {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.scan-card {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(16px);
+  opacity: 0;
+  animation: cardIn 460ms ease forwards;
+  transition: transform 150ms ease;
+}
+
+.scan-card:nth-child(1) { animation-delay: 0ms; }
+.scan-card:nth-child(2) { animation-delay: 80ms; }
+.scan-card:nth-child(3) { animation-delay: 160ms; }
+
+.scan-card strong {
+  display: block;
+  margin: 8px 0;
+  font-size: 1.1rem;
+}
+
+.scan-card span {
+  color: var(--muted);
+  font-weight: 850;
+}
+
+.scan-card.good {
+  border-color: rgba(155, 123, 255, 0.48);
+}
+
+.scan-card.bad {
+  border-color: rgba(85, 215, 255, 0.34);
+}
+
+.legal-section {
+  padding-top: 60px;
+}
+
+.legal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.legal-card {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+  box-shadow: var(--shadow);
+}
+
+.legal-card summary {
+  cursor: pointer;
+  color: #dbe7ff;
+  font-weight: 950;
+  font-size: 1.02rem;
+  list-style: none;
+}
+
+.legal-card summary::-webkit-details-marker {
+  display: none;
+}
+
+.legal-card summary::before {
+  content: "+ ";
+  color: var(--cyan);
+}
+
+.legal-card[open] summary::before {
+  content: "− ";
+}
+
+.legal-card p {
+  margin-top: 12px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.legal-card p a {
+  color: var(--cyan);
+}
+
+@media (max-width: 940px) {
+  .legal-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 80px 0 28px;
+  font-weight: 850;
+}
+
+footer a {
+  color: var(--cyan);
+  text-decoration: none;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translate(-50%, -50%) translateY(-16px) rotate(5deg);
+  }
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}
+
+@keyframes floatSmall {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(4deg);
+  }
+}
+
+@keyframes shimmer {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 940px) {
+  .topbar {
+    grid-template-columns: 1fr auto;
   }
 
-  .glow{
-    position:fixed;top:-20%;left:50%;transform:translateX(-50%);
-    width:900px;height:700px;
-    background:radial-gradient(ellipse at center, rgba(108,77,255,0.22), transparent 65%);
-    pointer-events:none;z-index:0;
+  nav {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    justify-content: space-between;
   }
 
-  header{
-    position:relative;z-index:2;
-    display:flex;align-items:center;justify-content:space-between;
-    padding:28px 6vw;
-  }
-  .logo{
-    font-family:'Space Grotesk',sans-serif;
-    font-weight:600;font-size:20px;letter-spacing:0.01em;
-    display:flex;align-items:center;gap:8px;
-  }
-  .logo-mark{
-    width:16px;height:16px;
-    background:linear-gradient(135deg,var(--violet),var(--blue));
-    clip-path:polygon(50% 0%, 100% 100%, 0% 100%);
-    display:inline-block;
-  }
-  .eyebrow-pill{
-    font-family:'JetBrains Mono',monospace;
-    font-size:12px;color:var(--ink-dim);
-    border:1px solid var(--line);
-    padding:6px 14px;border-radius:100px;
-    display:flex;align-items:center;gap:8px;
-  }
-  .dot{width:6px;height:6px;border-radius:50%;background:var(--violet);
-    box-shadow:0 0 8px var(--violet);animation:pulse 2s ease-in-out infinite;}
-  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.35;}}
-
-  /* ---------- HERO ---------- */
-  .hero{
-    position:relative;z-index:2;
-    padding:8vh 6vw 10vh;
-    display:flex;flex-direction:column;align-items:center;text-align:center;
+  .hero,
+  .app-shell,
+  .goal-layout,
+  .buy-tool {
+    grid-template-columns: 1fr;
   }
 
-  .prism-stage{
-    width:100%;max-width:640px;height:200px;
-    position:relative;
-    margin-bottom:18px;
-    opacity:0;
-    animation:rise 1.1s cubic-bezier(.16,1,.3,1) 0.15s forwards;
-  }
-  .prism-stage svg{width:100%;height:100%;overflow:visible;}
-  .beam-in{stroke:rgba(255,255,255,0.55);stroke-width:2;stroke-dasharray:6 320;stroke-dashoffset:0;
-    animation:beam 3.2s ease-in-out infinite;}
-  @keyframes beam{
-    0%{stroke-dashoffset:320;opacity:0;}
-    8%{opacity:1;}
-    35%{stroke-dashoffset:0;opacity:1;}
-    60%{opacity:1;}
-    75%{opacity:0;}
-    100%{opacity:0;stroke-dashoffset:0;}
-  }
-  .triangle{fill:rgba(108,77,255,0.06);stroke:rgba(255,255,255,0.18);stroke-width:1.25;}
-  .ray{stroke-width:1.6;stroke-linecap:round;opacity:0;filter:drop-shadow(0 0 6px currentColor);}
-  .ray1{stroke:#6C4DFF;animation:rayOut 3.2s ease-in-out infinite;}
-  .ray2{stroke:#8A6BFF;animation:rayOut 3.2s ease-in-out infinite 0.05s;}
-  .ray3{stroke:#4D9FFF;animation:rayOut 3.2s ease-in-out infinite 0.1s;}
-  .ray4{stroke:#4DE0FF;animation:rayOut 3.2s ease-in-out infinite 0.15s;}
-  .ray5{stroke:#B98CFF;animation:rayOut 3.2s ease-in-out infinite 0.2s;}
-  @keyframes rayOut{
-    0%,38%{opacity:0;stroke-dasharray:2 200;stroke-dashoffset:200;}
-    45%{opacity:0.9;}
-    70%{stroke-dashoffset:0;opacity:0.9;}
-    85%{opacity:0;}
-    100%{opacity:0;stroke-dashoffset:0;}
+  .prism-stage {
+    min-height: 410px;
   }
 
-  @keyframes rise{
-    from{opacity:0;transform:translateY(14px);}
-    to{opacity:1;transform:translateY(0);}
+  .results-grid,
+  .goal-list,
+  .metric-grid,
+  .scan-history {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.vibe-btn {
+  position: relative;
+}
+
+.vibe-btn::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  background: var(--cyan);
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--cyan);
+  animation: shimmer 2.2s ease-in-out infinite;
+}
+
+.cursor-sparkle {
+  position: fixed;
+  z-index: 90;
+  color: #7be3ff;
+  font-size: 14px;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  text-shadow: 0 0 8px rgba(85, 215, 255, 0.8);
+  animation: sparkleDrift 750ms ease-out forwards;
+}
+
+@keyframes sparkleDrift {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--drift)), calc(-50% - 26px)) scale(0.4);
+  }
+}
+
+@media (hover: none) {
+  .cursor-sparkle {
+    display: none;
+  }
+}
+
+.vibe-burst {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  z-index: 70;
+  pointer-events: none;
+}
+
+.vibe-burst span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #55d7ff, #9b7bff);
+  opacity: 1;
+  animation: burstFly 850ms ease-out forwards;
+}
+
+@keyframes burstFly {
+  to {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0;
+  }
+}
+
+.confetti-field {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  pointer-events: none;
+}
+
+.confetti-bit {
+  position: fixed;
+  width: 7px;
+  height: 10px;
+  opacity: 1;
+  border-radius: 1px;
+  animation: confettiFly 1000ms cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes confettiFly {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), calc(var(--dy) + 120px)) rotate(var(--rot));
+    opacity: 0;
+  }
+}
+
+.footer-feedback-link {
+  color: var(--cyan);
+  background: none;
+  border: none;
+  padding: 0;
+  font-weight: 850;
+  font-size: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.feedback-fab {
+  position: fixed;
+  left: clamp(14px, 3vw, 28px);
+  bottom: clamp(14px, 3vw, 28px);
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(135deg, #2a2c36, #101014);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  font-size: 1.4rem;
+  animation: fabFloat 3.2s ease-in-out infinite;
+  transition: transform 200ms ease;
+}
+
+.feedback-fab:hover {
+  transform: scale(1.08);
+}
+
+@keyframes fabFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.feedback-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(2, 2, 3, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.feedback-overlay.open {
+  display: flex;
+  animation: overlayIn 220ms ease;
+}
+
+@keyframes overlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.feedback-modal {
+  width: min(480px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: clamp(20px, 4vw, 30px);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: linear-gradient(150deg, #16161a, #0a0a0b);
+  box-shadow: var(--shadow);
+  animation: modalIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.feedback-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.feedback-modal-head h3 {
+  margin-top: 4px;
+  font-size: 1.4rem;
+}
+
+.feedback-sub {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.feedback-sub strong {
+  color: #dbe7ff;
+}
+
+.feedback-rating {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.rate-btn {
+  flex: 1;
+  padding: 10px 0;
+  font-size: 1.3rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+
+.rate-btn:hover {
+  transform: translateY(-2px);
+}
+
+.rate-btn.picked {
+  border-color: var(--cyan);
+  background: rgba(85, 215, 255, 0.16);
+  animation: emojiPop 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.feedback-form {
+  display: grid;
+  gap: 14px;
+}
+
+.feedback-form textarea {
+  width: 100%;
+  padding: 12px 14px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  outline: none;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.feedback-form textarea:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 4px rgba(55, 232, 255, 0.16);
+}
+
+.feedback-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.vibe-stack {
+  position: fixed;
+  right: clamp(14px, 3vw, 28px);
+  bottom: clamp(14px, 3vw, 28px);
+  z-index: 60;
+  display: grid;
+  gap: 12px;
+  width: min(340px, calc(100vw - 28px));
+  pointer-events: none;
+}
+
+.vibe-toast {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 16px 18px;
+  color: white;
+  background:
+    linear-gradient(150deg, rgba(20, 18, 34, 0.92), rgba(20, 18, 34, 0.92)),
+    linear-gradient(135deg, rgba(95, 115, 255, 0.6), rgba(155, 123, 255, 0.5));
+  background-blend-mode: normal;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(18px);
+  opacity: 0;
+  transform: translateY(14px) scale(0.98);
+  transition: opacity 320ms ease, transform 320ms ease;
+  pointer-events: auto;
+}
+
+.vibe-toast.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.vibe-toast-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vibe-kind {
+  color: var(--cyan);
+  font-size: 0.7rem;
+  font-weight: 950;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.vibe-close {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: white;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 7px;
+  font-weight: 950;
+  line-height: 1;
+}
+
+.vibe-text {
+  margin: 0;
+  color: #eef0ff;
+  font-size: 0.98rem;
+  font-weight: 750;
+  line-height: 1.42;
+}
+
+.vibe-toast-bar {
+  height: 3px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+
+.vibe-toast-bar span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #55d7ff, #9b7bff);
+  transform-origin: left center;
+  animation: vibeDrain 9s linear forwards;
+}
+
+@keyframes vibeDrain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    gap: 12px;
   }
 
-  .hero h1{
-    font-family:'Space Grotesk',sans-serif;
-    font-weight:600;
-    font-size:clamp(34px,6vw,64px);
-    line-height:1.08;
-    letter-spacing:-0.02em;
-    max-width:820px;
-    opacity:0;animation:rise 1s cubic-bezier(.16,1,.3,1) 0.35s forwards;
-  }
-  .hero h1 span{
-    background:linear-gradient(100deg,#6C4DFF,#4D9FFF 60%,#B98CFF);
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-  }
-  .hero p.sub{
-    margin-top:22px;
-    font-size:17px;line-height:1.6;color:var(--ink-dim);
-    max-width:520px;
-    opacity:0;animation:rise 1s cubic-bezier(.16,1,.3,1) 0.5s forwards;
+  nav {
+    font-size: 0.82rem;
   }
 
-  .countdown{
-    display:flex;gap:14px;margin-top:44px;
-    opacity:0;animation:rise 1s cubic-bezier(.16,1,.3,1) 0.65s forwards;
-  }
-  .countdown .cell{
-    min-width:72px;
-    background:var(--bg-soft);
-    border:1px solid var(--line);
-    border-radius:12px;
-    padding:14px 10px;
-    text-align:center;
-  }
-  .countdown .num{
-    font-family:'JetBrains Mono',monospace;
-    font-size:26px;font-weight:500;
-    background:linear-gradient(180deg,#fff,#c9c4e0);
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-  }
-  .countdown .lbl{
-    font-size:10px;letter-spacing:0.12em;text-transform:uppercase;
-    color:var(--ink-faint);margin-top:6px;
+  .hero {
+    padding-top: 34px;
   }
 
-  .waitlist-form{
-    margin-top:40px;
-    display:flex;gap:10px;
-    opacity:0;animation:rise 1s cubic-bezier(.16,1,.3,1) 0.8s forwards;
-  }
-  .waitlist-form input{
-    width:300px;max-width:60vw;
-    background:var(--bg-soft);
-    border:1px solid var(--line);
-    border-radius:100px;
-    padding:15px 22px;
-    color:var(--ink);
-    font-family:'Inter',sans-serif;font-size:14.5px;
-    outline:none;transition:border-color .2s ease;
-  }
-  .waitlist-form input:focus{border-color:var(--violet);}
-  .waitlist-form input::placeholder{color:var(--ink-faint);}
-  .btn{
-    font-family:'Inter',sans-serif;font-weight:600;font-size:14.5px;
-    background:linear-gradient(135deg,#6C4DFF,#5A3FE0);
-    color:#fff;border:none;border-radius:100px;
-    padding:15px 26px;cursor:pointer;white-space:nowrap;
-    box-shadow:0 8px 24px -8px rgba(108,77,255,0.6);
-    transition:transform .2s ease, box-shadow .2s ease;
-  }
-  .btn:hover{transform:translateY(-2px);box-shadow:0 12px 28px -8px rgba(108,77,255,0.75);}
-  .btn:active{transform:translateY(0);}
-
-  .form-note{
-    margin-top:14px;font-size:12.5px;color:var(--ink-faint);
-    opacity:0;animation:rise 1s cubic-bezier(.16,1,.3,1) 0.9s forwards;
-  }
-  .form-note strong{color:var(--ink-dim);font-weight:500;}
-
-  .success-msg{
-    display:none;margin-top:16px;font-size:14px;color:#a9ffcf;
-    font-family:'JetBrains Mono',monospace;
-  }
-  .success-msg.show{display:block;animation:rise .5s ease forwards;}
-
-  /* ---------- DIVIDER ---------- */
-  .beam-divider{
-    position:relative;z-index:2;
-    height:1px;width:100%;
-    background:linear-gradient(90deg,transparent, var(--line) 20%, var(--line) 80%, transparent);
+  h1 {
+    font-size: clamp(3rem, 15vw, 4.8rem);
   }
 
-  /* ---------- SECTIONS ---------- */
-  section.block{
-    position:relative;z-index:2;
-    padding:11vh 6vw;
-    max-width:1100px;margin:0 auto;
-  }
-  .section-head{max-width:640px;margin-bottom:56px;}
-  .section-head .kicker{
-    font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--violet);
-    letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;display:block;
-  }
-  .section-head h2{
-    font-family:'Space Grotesk',sans-serif;font-weight:600;
-    font-size:clamp(26px,3.4vw,36px);line-height:1.2;letter-spacing:-0.01em;
-  }
-  .section-head p{margin-top:14px;color:var(--ink-dim);font-size:15.5px;line-height:1.6;}
-
-  /* why section */
-  .amounts{
-    display:flex;gap:40px;margin:28px 0 8px;flex-wrap:wrap;
-  }
-  .amounts .amt{
-    font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:34px;
-    color:var(--ink-dim);
-  }
-  .amounts .amt.big{
-    background:linear-gradient(100deg,#6C4DFF,#4D9FFF);
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-    font-size:40px;
+  .setup-grid,
+  .profile-columns,
+  .results-grid,
+  .goal-list,
+  .metric-grid,
+  .scan-history {
+    grid-template-columns: 1fr;
   }
 
-  /* feature cards */
-  .features{
-    display:grid;grid-template-columns:repeat(3,1fr);gap:1px;
-    background:var(--line);
-    border:1px solid var(--line);border-radius:20px;overflow:hidden;
-  }
-  .feature-card{
-    background:var(--bg);padding:36px 30px;
-    transition:background .3s ease;
-  }
-  .feature-card:hover{background:var(--bg-soft);}
-  .feature-card .icon{
-    width:38px;height:38px;margin-bottom:22px;
-    display:flex;align-items:center;justify-content:center;
-    border-radius:10px;background:var(--violet-soft);
-  }
-  .feature-card .icon svg{width:19px;height:19px;stroke:var(--violet);}
-  .feature-card h3{
-    font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:18px;margin-bottom:10px;
-  }
-  .feature-card p{color:var(--ink-dim);font-size:14px;line-height:1.65;}
-  .feature-card ul{margin-top:14px;padding-left:0;list-style:none;}
-  .feature-card li{
-    font-size:13px;color:var(--ink-faint);padding:6px 0;
-    border-top:1px solid var(--line);
-  }
-  .feature-card li:first-child{border-top:none;}
-
-  /* goals */
-  .goal-chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;}
-  .goal-chips span{
-    font-size:13.5px;padding:9px 18px;border-radius:100px;
-    border:1px solid var(--line);color:var(--ink-dim);
-    font-family:'Inter',sans-serif;
+  .proof-row,
+  .prism-split {
+    grid-template-columns: 1fr;
   }
 
-  /* built for */
-  .built-for{display:flex;flex-wrap:wrap;gap:14px;}
-  .built-for .chip{
-    display:flex;align-items:center;gap:10px;
-    padding:12px 20px;border:1px solid var(--line);border-radius:12px;
-    font-size:14px;color:var(--ink);
-  }
-  .built-for .chip .check{
-    width:18px;height:18px;border-radius:50%;
-    background:var(--violet-soft);display:flex;align-items:center;justify-content:center;
-  }
-  .built-for .chip .check svg{width:10px;height:10px;stroke:var(--violet);}
-
-  /* founder note */
-  .founder{
-    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
-    padding:8vh 6vw;
-  }
-  .founder-inner{max-width:640px;margin:0 auto;}
-  .founder-inner .kicker{
-    font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--violet);
-    letter-spacing:0.08em;text-transform:uppercase;margin-bottom:22px;display:block;
-  }
-  .founder-inner p{
-    font-family:'Space Grotesk',sans-serif;font-size:clamp(19px,2.4vw,24px);
-    line-height:1.55;font-weight:400;color:#e5e3ef;
-  }
-  .founder-inner .sign{
-    margin-top:30px;font-family:'Inter',sans-serif;font-size:14px;color:var(--ink-dim);
-  }
-  .founder-inner .sign strong{color:var(--ink);font-weight:600;display:block;font-size:15px;margin-bottom:2px;}
-
-  /* early access */
-  .early{text-align:center;}
-  .early .section-head{margin:0 auto 40px;text-align:center;}
-  .early-cta{
-    display:flex;flex-direction:column;align-items:center;
-  }
-  .progress-track{
-    width:280px;height:5px;border-radius:100px;background:var(--bg-soft);
-    border:1px solid var(--line);overflow:hidden;margin:22px 0 30px;
-  }
-  .progress-fill{
-    height:100%;width:0%;border-radius:100px;
-    background:linear-gradient(90deg,#6C4DFF,#4D9FFF);
-    animation:fill 1.6s cubic-bezier(.16,1,.3,1) 0.3s forwards;
-  }
-  @keyframes fill{to{width:12%;}}
-  .progress-label{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-faint);}
-
-  footer{
-    position:relative;z-index:2;
-    padding:6vh 6vw 5vh;
-    display:flex;justify-content:space-between;align-items:center;
-    border-top:1px solid var(--line);
-    flex-wrap:wrap;gap:16px;
-  }
-  footer .f-left .logo{margin-bottom:6px;}
-  footer .f-left p{font-size:13px;color:var(--ink-faint);}
-  footer .f-right{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-faint);text-align:right;}
-
-  @media (max-width:760px){
-    .features{grid-template-columns:1fr;}
-    .countdown{gap:8px;}
-    .countdown .cell{min-width:60px;padding:10px 6px;}
-    .countdown .num{font-size:20px;}
-    .waitlist-form{flex-direction:column;align-items:center;}
-    .waitlist-form input{width:100%;max-width:100%;}
-    header{padding:22px 5vw;}
-    section.block{padding:9vh 5vw;}
+  .dash-hero,
+  footer {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
-  @media (prefers-reduced-motion: reduce){
-    *{animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important;}
+  .prism-stage {
+    min-height: 340px;
   }
 
-  :focus-visible{outline:2px solid var(--violet);outline-offset:3px;}
-</style>
-</head>
-<body>
+  .prism-core {
+    width: 150px;
+    height: 150px;
+  }
 
-<div class="noise"></div>
-<div class="glow"></div>
+  .orbit {
+    width: 78px;
+    height: 46px;
+  }
+}
 
-<header>
-  <div class="logo"><span class="logo-mark"></span>Pryzm</div>
-  <div class="eyebrow-pill"><span class="dot"></span>Launching 15 Aug 2026</div>
-</header>
+    </style>
+  </head>
+  <body>
+    <canvas id="prismCanvas" aria-hidden="true"></canvas>
 
-<section class="hero">
-  <div class="prism-stage">
-    <svg viewBox="0 0 640 200" fill="none">
-      <line class="beam-in" x1="10" y1="100" x2="290" y2="100"/>
-      <polygon class="triangle" points="300,55 360,145 240,145"/>
-      <line class="ray ray1" x1="330" y1="100" x2="620" y2="24"/>
-      <line class="ray ray2" x1="330" y1="105" x2="620" y2="62"/>
-      <line class="ray ray3" x1="330" y1="110" x2="620" y2="100"/>
-      <line class="ray ray4" x1="330" y1="115" x2="620" y2="138"/>
-      <line class="ray ray5" x1="330" y1="120" x2="620" y2="176"/>
-    </svg>
-  </div>
-
-  <h1>Bro, do you <span>actually</span> need this?</h1>
-  <p class="sub">Pryzm checks the fit before you check out. No cap, just clarity.</p>
-
-  <div class="countdown" id="countdown">
-    <div class="cell"><div class="num" id="cd-days">00</div><div class="lbl">Days</div></div>
-    <div class="cell"><div class="num" id="cd-hours">00</div><div class="lbl">Hours</div></div>
-    <div class="cell"><div class="num" id="cd-mins">00</div><div class="lbl">Mins</div></div>
-    <div class="cell"><div class="num" id="cd-secs">00</div><div class="lbl">Secs</div></div>
-  </div>
-
-  <form class="waitlist-form" id="waitlist-form" name="waitlist">
-    <input type="email" name="email" id="email-input" placeholder="you@email.com" required aria-label="Email address">
-    <button type="submit" class="btn">Join the Waitlist</button>
-  </form>
-  <div class="form-note">No spam. <strong>Just an email the day we launch.</strong></div>
-  <div class="success-msg" id="success-msg">✓ You're on the list. See you on 15 August.</div>
-</section>
-
-<div class="beam-divider"></div>
-
-<section class="block">
-  <div class="section-head">
-    <span class="kicker">Why Pryzm</span>
-    <h2>Every day, people buy things they later regret.</h2>
-    <p>Sometimes it's a small purchase. Sometimes it's one that sets you back for months. Pryzm helps you pause, think, and decide with confidence before you spend.</p>
-  </div>
-  <div class="amounts">
-    <div class="amt">₹500</div>
-    <div class="amt big">₹50,000</div>
-  </div>
-</section>
-
-<div class="beam-divider"></div>
-
-<section class="block">
-  <div class="section-head">
-    <span class="kicker">What you'll be able to do</span>
-    <h2>Three habits. One co-pilot.</h2>
-  </div>
-  <div class="features">
-    <div class="feature-card">
-      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
-      <h3>Should I buy this?</h3>
-      <p>Paste a product link or describe what you want. Pryzm weighs it against your income, goals, habits, and what else that money could do for you — then gives you a clear call, with reasoning.</p>
-      <ul>
-        <li>Your income</li>
-        <li>Your goals</li>
-        <li>Your spending habits</li>
-        <li>Opportunity cost</li>
-        <li>Long-term value</li>
-      </ul>
+    <div class="intro-overlay" id="introOverlay" aria-hidden="true">
+      <div class="intro-beam"></div>
+      <div class="intro-prism">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="intro-ray intro-ray-a"></div>
+      <div class="intro-ray intro-ray-b"></div>
+      <div class="intro-ray intro-ray-c"></div>
+      <p class="intro-word">PRYZM</p>
     </div>
-    <div class="feature-card">
-      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></div>
-      <h3>Know where your money goes</h3>
-      <p>See your spending patterns laid out clearly. Find where you're overspending and where you can save — without giving up the lifestyle you actually want.</p>
-    </div>
-    <div class="feature-card">
-      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></div>
-      <h3>Stay focused on your goals</h3>
-      <p>Whatever you're saving toward, Pryzm reminds you what every purchase means for getting there.</p>
-      <div class="goal-chips">
-        <span>Laptop</span><span>College</span><span>A trip</span><span>Investing</span><span>Building a business</span>
+
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="Pryzm home">
+        <span class="brand-mark">P</span>
+        <span>Pryzm</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#dashboard">Today</a>
+        <a class="nav-feature" href="#buy-check">Scan</a>
+        <a href="#goals">Vault</a>
+        <a href="#onboard">Identity</a>
+      </nav>
+      <div class="topbar-actions">
+        <button class="mini-btn vibe-btn" id="vibeTrigger" type="button" title="Get a word from Ray">Ray</button>
+        <button class="mini-btn" id="musicToggle" type="button" title="Ambient focus music">🎵 Music</button>
+        <button class="mini-btn" id="editProfile" type="button">Identity</button>
+      </div>
+    </header>
+
+    <main id="home">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Personal money prism</p>
+          <h1>Pryzm splits chaos into clarity.</h1>
+          <p class="hero-text">For students, teens, and young professionals who want to save, invest, spend, and still have a life.</p>
+          <div class="proof-row" aria-label="Pryzm beta activity">
+            <span><strong id="proofScans">2,341</strong> Buy Scans completed</span>
+            <span><strong id="proofProtected">Rs 4,82,000</strong> protected from impulse buys</span>
+          </div>
+          <div class="hero-actions">
+            <a class="primary-btn" href="#onboard">Start setup</a>
+          </div>
+        </div>
+
+        <div class="prism-stage" aria-label="Animated prism concept">
+          <div class="prism-core">
+            <span></span><span></span><span></span>
+          </div>
+          <div class="beam beam-a"></div>
+          <div class="beam beam-b"></div>
+          <div class="beam beam-c"></div>
+          <div class="orbit orbit-one">Save</div>
+          <div class="orbit orbit-two">Invest</div>
+          <div class="orbit orbit-three">Live</div>
+        </div>
+      </section>
+
+      <section class="onboard" id="onboard">
+        <div class="section-heading">
+          <p class="eyebrow">Identity</p>
+          <h2>Tell Pryzm your money universe.</h2>
+        </div>
+
+        <div class="data-notice">
+          <span class="data-notice-icon">🔒</span>
+          <p>Everything below stays on this device only, saved in this browser. Nothing is sent to a server or shared with anyone. <a href="#legal">Read the full privacy policy</a>.</p>
+        </div>
+
+        <form class="setup-grid" id="setupForm">
+          <label class="field">
+            <span>Your name</span>
+            <input id="userName" type="text" value="Sid" maxlength="24" />
+          </label>
+          <label class="field">
+            <span>Name your Ray</span>
+            <input id="agentName" type="text" value="Ray" maxlength="24" />
+          </label>
+          <label class="field">
+            <span>Monthly money</span>
+            <span class="input-wrap"><span>Rs</span><input id="setupIncome" type="number" min="0" step="500" value="10000" /></span>
+          </label>
+          <label class="field">
+            <span>You are a</span>
+            <select id="profileSelect">
+              <option value="student">Student</option>
+              <option value="starter">Young pro</option>
+              <option value="hustler">Aggressive saver</option>
+            </select>
+          </label>
+          <label class="field wide">
+            <span>What are you saving for first?</span>
+            <input id="starterGoal" type="text" value="MacBook" maxlength="44" />
+          </label>
+          <label class="field">
+            <span>Birthday (optional)</span>
+            <input id="userBirthday" type="date" />
+          </label>
+          <button class="primary-btn wide" type="submit">Save my Pryzm</button>
+          <button class="text-btn wide" id="resetJourney" type="button">Start Over</button>
+        </form>
+      </section>
+
+      <section class="dashboard" id="dashboard">
+        <div class="dash-hero">
+          <div>
+            <p class="eyebrow" id="profileTag">Student spectrum</p>
+            <h2 id="welcomeTitle">Good evening.</h2>
+            <p id="welcomeText">Your data stays saved in this browser, so Pryzm remembers your setup, goals, streak, and checks.</p>
+          </div>
+          <button class="glass-btn" id="dailyCheck" type="button">Daily check-in</button>
+        </div>
+
+        <div class="score-hero" aria-label="Money Score">
+          <div class="score-ring" id="scoreRing">
+            <span class="score-ring-num" id="moneyScore">50</span>
+            <span class="score-ring-label">Money Score</span>
+          </div>
+          <div class="score-hero-copy">
+            <p class="eyebrow">This score is you</p>
+            <h3 id="scoreHeadline">Building momentum.</h3>
+            <p id="scoreSub">Streak, prevented buys, and goal progress all feed this number.</p>
+            <button class="glass-btn dark" id="shareScore" type="button">✨ Share my score</button>
+          </div>
+        </div>
+
+        <p class="label journey-label">Your journey</p>
+        <div class="metric-grid" aria-label="Dashboard summary">
+          <article class="metric-card money">
+            <span>Current Money</span>
+            <strong id="metricIncome">Rs 10,000</strong>
+          </article>
+          <article class="metric-card save">
+            <span>Protected So Far</span>
+            <strong id="metricSaved">52 hrs of work</strong>
+          </article>
+          <article class="metric-card scan">
+            <span>Buy Decisions Prevented</span>
+            <strong id="metricPrevented">0</strong>
+          </article>
+          <article class="metric-card goal">
+            <span>Top Goal Progress</span>
+            <strong id="metricProgress">0%</strong>
+          </article>
+        </div>
+
+        <div class="app-shell">
+          <section class="panel split-panel" aria-label="Money split">
+            <div class="section-heading small">
+              <p class="eyebrow">Money refraction</p>
+              <h2>Your split</h2>
+            </div>
+            <label class="field compact">
+              <span>Monthly money</span>
+              <span class="input-wrap"><span>Rs</span><input id="income" type="number" min="0" step="500" value="10000" /></span>
+            </label>
+            <div class="profile-columns">
+              <button class="profile-card active" type="button" data-profile="student"><strong>Student</strong><span>Build habit first.</span></button>
+              <button class="profile-card" type="button" data-profile="starter"><strong>Young pro</strong><span>Balance bills and future.</span></button>
+              <button class="profile-card" type="button" data-profile="hustler"><strong>Aggressive</strong><span>Push growth harder.</span></button>
+            </div>
+            <div class="prism-split" aria-label="Prism split visualization">
+              <div class="money-input">Money enters</div>
+              <div class="mini-prism"></div>
+              <div class="split-rays">
+                <span class="ray save-ray">Save</span>
+                <span class="ray invest-ray">Invest</span>
+                <span class="ray spend-ray">Spend</span>
+                <span class="ray live-ray">Live</span>
+              </div>
+            </div>
+            <div class="spectrum" id="spectrum"></div>
+            <div class="results-grid" id="splitResults" aria-live="polite"></div>
+          </section>
+
+          <aside class="panel coach-panel">
+            <div class="ray-avatar" id="rayAvatar" aria-hidden="true">
+              <span class="ray-ring"></span>
+              <span class="ray-core">
+                <span class="ray-eye"></span>
+                <span class="ray-eye"></span>
+              </span>
+              <span class="ray-glasses" id="rayGlasses">😎</span>
+            </div>
+            <p class="eyebrow" id="coachName">Pryzm note</p>
+            <h2 id="coachTitle">No restart needed.</h2>
+            <p id="coachNote">Your setup and goals are saved locally. Come back and your prism is still here.</p>
+            <p class="fingerprint-note">The split above is your financial fingerprint. No one else's prism looks exactly like this one.</p>
+            <div class="streak-card">
+              <span>Streak</span>
+              <div class="streak-value-row">
+                <strong id="streakCount">0</strong>
+                <span class="streak-fire" id="streakFire">🔥</span>
+              </div>
+              <span>daily check-ins</span>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="goals-section" id="goals">
+        <div class="section-heading">
+          <p class="eyebrow">Vault</p>
+          <h2>Save for what actually matters.</h2>
+        </div>
+
+        <div class="goal-layout">
+          <form class="panel goal-form" id="goalForm">
+            <label class="field">
+              <span>Goal</span>
+              <input id="goalName" type="text" value="Trip with friends" maxlength="44" />
+            </label>
+            <label class="field">
+              <span>Target</span>
+              <span class="input-wrap"><span>Rs</span><input id="goalCost" type="number" min="0" step="500" value="30000" /></span>
+            </label>
+            <label class="field">
+              <span>Monthly save</span>
+              <span class="input-wrap"><span>Rs</span><input id="goalMonthly" type="number" min="0" step="500" value="2500" /></span>
+            </label>
+            <button class="primary-btn" type="submit">Add to vault</button>
+          </form>
+
+          <div class="panel goal-answer">
+            <span class="label">Timeline</span>
+            <strong id="goalEta">12 months</strong>
+            <p id="goalAdvice">Pryzm will keep this visible so you remember why you are saving.</p>
+            <button class="glass-btn dark" id="enableNotifications" type="button">Enable reminders</button>
+          </div>
+        </div>
+
+        <div class="goal-list" id="goalList" aria-live="polite"></div>
+      </section>
+
+      <section class="buy-section" id="buy-check">
+        <div class="section-heading">
+          <p class="eyebrow">Deep scan</p>
+          <h2>A real read on this purchase.</h2>
+        </div>
+
+        <div class="buy-tool">
+          <div class="panel buy-controls">
+            <label class="field">
+              <span>Item</span>
+              <input id="itemName" type="text" value="Sneakers" maxlength="44" />
+            </label>
+            <label class="field">
+              <span>Cost</span>
+              <span class="input-wrap"><span>Rs</span><input id="itemCost" type="number" min="0" step="100" value="3500" /></span>
+            </label>
+            <label class="field">
+              <span>Type</span>
+              <select id="buyType">
+                <option value="productive">Skill / health / productive</option>
+                <option value="fun" selected>Fun / memory</option>
+                <option value="style">Style / status / cool</option>
+                <option value="impulse">Impulse scroll purchase</option>
+              </select>
+            </label>
+            <div class="slider-field"><label for="useScore">Use</label><input id="useScore" type="range" min="1" max="5" value="3" /></div>
+            <div class="slider-field"><label for="valueScore">Value</label><input id="valueScore" type="range" min="1" max="5" value="2" /></div>
+            <div class="slider-field"><label for="joyScore">Joy</label><input id="joyScore" type="range" min="1" max="5" value="3" /></div>
+            <label class="check-row"><input id="visibilityCheck" type="checkbox" /><span>I would still want it if nobody saw it</span></label>
+            <label class="check-row"><input id="waitCheck" type="checkbox" /><span>I waited 24 hours</span></label>
+          </div>
+
+          <div class="panel buy-answer" id="buyAnswer">
+            <div class="scan-ring"><span id="scanScore">42</span></div>
+            <div class="verdict-row">
+              <span class="verdict" id="verdict">Think first</span>
+              <span class="verdict-emoji" id="verdictEmoji">👀</span>
+            </div>
+            <p class="ray-quip" id="rayQuip">Ray is looking this over.</p>
+            <p id="buyReason">Pryzm checks usefulness, value, joy, impulse risk, and your fun budget.</p>
+            <div class="future-card" id="futureCard">Future Me impact will appear after the scan.</div>
+            <div class="alt-suggestion" id="altSuggestion"></div>
+            <div class="score-stack" id="scoreStack"></div>
+          </div>
+        </div>
+
+        <div class="panel deep-scan" id="deepScanPanel">
+          <div class="deep-scan-head">
+            <p class="label">Deep scan breakdown</p>
+            <span class="deep-scan-status" id="deepScanStatus">Ready</span>
+          </div>
+          <ul class="deep-scan-list" id="deepScanList"></ul>
+        </div>
+
+        <div class="simulator" id="simulator" aria-label="Future simulator">
+          <p class="label">Future simulator</p>
+          <div class="simulator-grid">
+            <div class="sim-side sim-buy">
+              <span class="sim-tag">Buy it</span>
+              <strong id="simBuyValue">—</strong>
+              <p id="simBuyNote">Add a cost and a goal to see the trade-off.</p>
+            </div>
+            <div class="sim-divider">vs</div>
+            <div class="sim-side sim-skip">
+              <span class="sim-tag">Skip it</span>
+              <strong id="simSkipValue">—</strong>
+              <p id="simSkipNote">Skipping moves your goal closer, not further.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="scan-history" id="scanHistory" aria-live="polite"></div>
+      </section>
+
+      <section class="legal-section" id="legal">
+        <div class="section-heading">
+          <p class="eyebrow">Trust</p>
+          <h2>Privacy, terms, and security.</h2>
+        </div>
+        <div class="legal-grid">
+          <details class="legal-card" open>
+            <summary>Privacy Policy</summary>
+            <p>Everything you type into Pryzm — your name, income, goals, and Buy Scans — is stored only in this browser's local storage, on this device.</p>
+            <p>Pryzm has no server, no account system, and does not transmit, sync, sell, or share your data with anyone, including Anthropic or any third party.</p>
+            <p>Nothing is tracked or analysed beyond what you see on screen. Clearing your browser data, or pressing "Start Over," deletes it permanently. If you open Pryzm on a different browser or device, it starts fresh there.</p>
+            <p>Questions about your data? Reach us at <a href="mailto:thepryzm.helpline@gmail.com">thepryzm.helpline@gmail.com</a>.</p>
+          </details>
+          <details class="legal-card">
+            <summary>Terms &amp; Conditions</summary>
+            <p>Pryzm is a personal budgeting tool for educational and organisational purposes only. It is not financial, tax, or investment advice, and no advisor relationship is created by using it.</p>
+            <p>The Money Score, Buy Scan verdicts, and Future Simulator are simplified heuristics based on numbers you enter — not predictions or guarantees. Use your own judgement for real financial decisions.</p>
+            <p>You're responsible for what you enter and for any decisions you make using this tool. Pryzm is provided as-is, without warranty of any kind.</p>
+          </details>
+          <details class="legal-card">
+            <summary>Security, honestly</summary>
+            <p>Pryzm has no server to breach — your data never leaves your browser, so there's nothing for anyone to hack remotely.</p>
+            <p>What it can't do: encrypt data sitting in local storage, or stop someone with physical access to your unlocked device from opening dev tools and reading it. Don't enter real account numbers, passwords, or anything you wouldn't want visible to someone using your device.</p>
+            <p>What it does do: every piece of text you type is safely escaped before it's shown back to you, so it can't be used to inject scripts into the page — a real gap we found and fixed while building this.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>Pryzm</span>
+      <span>Money, split into clarity.</span>
+      <a href="#legal">Privacy &amp; Terms</a>
+      <a href="mailto:thepryzm.helpline@gmail.com">thepryzm.helpline@gmail.com</a>
+      <button class="footer-feedback-link" id="footerFeedbackLink" type="button">Leave feedback</button>
+    </footer>
+
+    <button class="feedback-fab" id="feedbackFab" type="button" title="Leave feedback">💬</button>
+
+    <div class="feedback-overlay" id="feedbackOverlay">
+      <div class="feedback-modal">
+        <div class="feedback-modal-head">
+          <div>
+            <p class="eyebrow">Talk to us</p>
+            <h3>What's working, what's not?</h3>
+          </div>
+          <button class="vibe-close" type="button" id="feedbackClose" aria-label="Close">x</button>
+        </div>
+        <p class="feedback-sub">Goes straight to <strong>thepryzm.helpline@gmail.com</strong>. Bugs, ideas, roasts — all welcome.</p>
+        <div class="feedback-rating" id="feedbackRating" role="radiogroup" aria-label="Rate your experience">
+          <button type="button" class="rate-btn" data-rate="1">😞</button>
+          <button type="button" class="rate-btn" data-rate="2">😕</button>
+          <button type="button" class="rate-btn" data-rate="3">🙂</button>
+          <button type="button" class="rate-btn" data-rate="4">😄</button>
+          <button type="button" class="rate-btn" data-rate="5">🤩</button>
+        </div>
+        <form id="feedbackForm" class="feedback-form">
+          <label class="field">
+            <span>Your email (optional, so we can reply)</span>
+            <input id="feedbackEmail" type="email" placeholder="you@example.com" />
+          </label>
+          <label class="field">
+            <span>Feedback</span>
+            <textarea id="feedbackMessage" rows="4" maxlength="1000" placeholder="Tell Ray what's on your mind..." required></textarea>
+          </label>
+          <button class="primary-btn wide" type="submit" id="feedbackSubmit">Send feedback</button>
+          <p class="feedback-note" id="feedbackNote">This opens your email app with everything pre-filled — just hit send.</p>
+        </form>
       </div>
     </div>
-  </div>
-</section>
 
-<div class="beam-divider"></div>
+    <div class="vibe-stack" id="vibeStack" aria-live="polite"></div>
 
-<section class="block">
-  <div class="section-head">
-    <span class="kicker">Built for</span>
-    <h2>People just starting to earn — and figuring out what to do with it.</h2>
-  </div>
-  <div class="built-for">
-    <div class="chip"><span class="check"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Students</div>
-    <div class="chip"><span class="check"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Young professionals</div>
-    <div class="chip"><span class="check"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>First-time earners</div>
-    <div class="chip"><span class="check"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Anyone building financial discipline</div>
-  </div>
-</section>
+    <script>
+// To make feedback auto-send as email (no mail app popup), sign up free at
+// https://formspree.io, create a form, and paste its endpoint URL below.
+// Example: "https://formspree.io/f/abcd1234". Leave empty to use the
+// pre-filled mailto: fallback, which works with zero setup.
+const FEEDBACK_ENDPOINT = "";
 
-<div class="founder">
-  <div class="founder-inner">
-    <span class="kicker">Why I built Pryzm</span>
-    <p>"I made financial decisions that looked exciting in the moment but didn't help me in the long run. I realized I wasn't the only one. Pryzm is my attempt to give people the pause I wish I had before spending."</p>
-    <div class="sign"><strong>Sidd Arora</strong>Founder, Pryzm</div>
-  </div>
-</div>
+const profiles = {
+  student: {
+    label: "Student",
+    split: [
+      ["Spend", 34, "#37e8ff", "Food, travel, everyday flow."],
+      ["Save", 28, "#7f66ff", "Goals, safety, options."],
+      ["Invest", 14, "#5f73ff", "Small starts, long game."],
+      ["Live", 24, "#9b7bff", "Fun that becomes memory."],
+    ],
+  },
+  starter: {
+    label: "Young pro",
+    split: [
+      ["Spend", 40, "#37e8ff", "Bills and basics."],
+      ["Save", 24, "#7f66ff", "Emergency shield."],
+      ["Invest", 24, "#5f73ff", "Future freedom."],
+      ["Live", 12, "#9b7bff", "Planned fun."],
+    ],
+  },
+  hustler: {
+    label: "Aggressive saver",
+    split: [
+      ["Spend", 30, "#37e8ff", "Lean essentials."],
+      ["Save", 25, "#7f66ff", "Cash defense."],
+      ["Invest", 35, "#5f73ff", "Growth mode."],
+      ["Live", 10, "#9b7bff", "No burnout lane."],
+    ],
+  },
+};
 
-<section class="block early">
-  <div class="section-head">
-    <span class="kicker">Become an early user</span>
-    <h2>The first 100 users shape what Pryzm becomes.</h2>
-    <p>Early access, direct line to the founder, and your feedback baked into the product.</p>
-  </div>
-  <div class="early-cta">
-    <div class="progress-track"><div class="progress-fill"></div></div>
-    <div class="progress-label" id="spots-label">12 of 100 spots claimed</div>
-    <form class="waitlist-form" id="waitlist-form-2" name="waitlist" style="margin-top:26px;">
-      <input type="email" name="email" id="email-input-2" placeholder="you@email.com" required aria-label="Email address">
-      <button type="submit" class="btn">Join the Waitlist</button>
-    </form>
-    <div class="success-msg" id="success-msg-2">✓ You're on the list. See you on 15 August.</div>
-  </div>
-</section>
+const vibeLines = [
+  { kind: "Quote", text: "A budget is just you telling your money where to slay instead of wondering where it went." },
+  { kind: "Quote", text: "Rich is a bank balance. Wealthy is a bank balance that doesn't panic when your phone screen cracks." },
+  { kind: "Quote", text: "Save first, spend the rest. Future You is watching this transaction in real time." },
+  { kind: "Quote", text: "Compound interest is the one glow-up that actually shows up on schedule." },
+  { kind: "Quote", text: "Your Live money exists so your Save money doesn't get robbed for a 2am impulse buy." },
+  { kind: "Quote", text: "Discipline now is just self-respect with a delayed release date." },
+  { kind: "Quote", text: "Every goal in your Vault is a plot twist you're writing in advance." },
+  { kind: "Quote", text: "The 24-hour wait isn't punishment. It's the difference between wanting it and just craving the dopamine." },
+  { kind: "Joke", text: "Bro said \"treat yourself\" and treated the entire Live budget like a buffet." },
+  { kind: "Joke", text: "Impulse buys hit different when Future You slides into your DMs asking for that money back." },
+  { kind: "Joke", text: "Your bank app notification sound is basically a jump scare at this point, ngl." },
+  { kind: "Joke", text: "\"It's an investment\" — bro, it's a hoodie." },
+  { kind: "Joke", text: "The Buy Scan said skip and you clicked buy anyway. Bold strategy, let's see how it plays out." },
+  { kind: "Joke", text: "Nothing is more expensive than a purchase you made to cope with a Tuesday." },
+  { kind: "Joke", text: "Your Vault goal called. It wants to know why the trip fund became a snack fund." },
+  { kind: "Slang", text: "Low-key, your Save bucket is the main character. Everything else is just side quest." },
+  { kind: "Slang", text: "That impulse buy was not it. Pryzm said skip for a reason, chief." },
+  { kind: "Slang", text: "Big financial rizz today: you waited 24 hours and still wanted it. Certified worth it." },
+  { kind: "Slang", text: "No cap, checking your split before payday hits is the ultimate glow-up move." },
+  { kind: "Slang", text: "Delulu is not a budgeting strategy. Trust the split." },
+  { kind: "Slang", text: "Girl math, boy math, none of it math's out if the Vault stays empty. Lock in." },
+  { kind: "Slang", text: "That streak? Bussin'. Keep the check-ins going, it's giving discipline." },
+  { kind: "Slang", text: "Financially it's giving main character energy when your goal progress bar actually moves." },
+];
 
-<footer>
-  <div class="f-left">
-    <div class="logo"><span class="logo-mark"></span>Pryzm</div>
-    <p>Financial clarity for the next generation.</p>
-  </div>
-  <div class="f-right">Launching 15 August 2026</div>
-</footer>
+let vibeTimer = null;
 
-<script>
-  // Countdown
-  const launchDate = new Date("2026-08-15T00:00:00");
-  function updateCountdown(){
-    const now = new Date();
-    let diff = launchDate - now;
-    if(diff < 0) diff = 0;
-    const d = Math.floor(diff / (1000*60*60*24));
-    const h = Math.floor((diff / (1000*60*60)) % 24);
-    const m = Math.floor((diff / (1000*60)) % 60);
-    const s = Math.floor((diff / 1000) % 60);
-    document.getElementById('cd-days').textContent = String(d).padStart(2,'0');
-    document.getElementById('cd-hours').textContent = String(h).padStart(2,'0');
-    document.getElementById('cd-mins').textContent = String(m).padStart(2,'0');
-    document.getElementById('cd-secs').textContent = String(s).padStart(2,'0');
+function showRayToast(kindLabel, text) {
+  const stack = document.querySelector("#vibeStack");
+  if (!stack) return;
+  const toast = document.createElement("article");
+  toast.className = "vibe-toast";
+  toast.innerHTML = `
+    <div class="vibe-toast-top">
+      <span class="vibe-kind">${escapeHtml(kindLabel)}</span>
+      <button class="vibe-close" type="button" aria-label="Dismiss">x</button>
+    </div>
+    <p class="vibe-text">${escapeHtml(text)}</p>
+    <div class="vibe-toast-bar"><span></span></div>
+  `;
+  stack.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add("show"));
+
+  const remove = () => {
+    toast.classList.remove("show");
+    setTimeout(() => toast.remove(), 320);
+  };
+  toast.querySelector(".vibe-close").addEventListener("click", remove);
+  const autoRemove = setTimeout(remove, 9000);
+  toast.addEventListener("mouseenter", () => clearTimeout(autoRemove));
+}
+
+function spawnVibeToast() {
+  const line = vibeLines[Math.floor(Math.random() * vibeLines.length)];
+  showRayToast(`${line.kind} from ${state.agentName || "Pryzm"}`, line.text);
+}
+
+function startVibeCycle() {
+  clearInterval(vibeTimer);
+  vibeTimer = setInterval(spawnVibeToast, 5 * 60 * 1000);
+}
+
+const defaultState = {
+  userName: "Sid",
+  agentName: "Ray",
+  profile: "student",
+  income: 10000,
+  goals: [],
+  scans: [],
+  streak: 0,
+  lastCheckIn: "",
+  setupComplete: false,
+  birthday: "",
+  milestonesSeen: [],
+};
+
+const state = structuredClone(defaultState);
+const storeKey = "pryzmUserStateV1";
+const oldStoreKey = "moneyCoachStateV2";
+const currency = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+
+let audioContext;
+let lastVerdict = "";
+
+const feedbackFab = document.querySelector("#feedbackFab");
+const footerFeedbackLink = document.querySelector("#footerFeedbackLink");
+const feedbackOverlay = document.querySelector("#feedbackOverlay");
+const feedbackClose = document.querySelector("#feedbackClose");
+const feedbackForm = document.querySelector("#feedbackForm");
+const feedbackEmail = document.querySelector("#feedbackEmail");
+const feedbackMessage = document.querySelector("#feedbackMessage");
+const feedbackSubmit = document.querySelector("#feedbackSubmit");
+const feedbackNote = document.querySelector("#feedbackNote");
+const feedbackRating = document.querySelector("#feedbackRating");
+let feedbackRatingValue = 0;
+
+const introOverlay = document.querySelector("#introOverlay");
+if (introOverlay) {
+  introOverlay.addEventListener("animationend", (event) => {
+    if (event.animationName === "introFade") introOverlay.remove();
+  });
+}
+
+const canvas = document.querySelector("#prismCanvas");
+const ctx = canvas.getContext("2d");
+const setupForm = document.querySelector("#setupForm");
+const editProfile = document.querySelector("#editProfile");
+const resetJourney = document.querySelector("#resetJourney");
+const musicToggle = document.querySelector("#musicToggle");
+const dailyCheck = document.querySelector("#dailyCheck");
+
+const userName = document.querySelector("#userName");
+const agentName = document.querySelector("#agentName");
+const setupIncome = document.querySelector("#setupIncome");
+const profileSelect = document.querySelector("#profileSelect");
+const starterGoal = document.querySelector("#starterGoal");
+const userBirthday = document.querySelector("#userBirthday");
+const profileTag = document.querySelector("#profileTag");
+const welcomeTitle = document.querySelector("#welcomeTitle");
+const welcomeText = document.querySelector("#welcomeText");
+const coachName = document.querySelector("#coachName");
+const coachTitle = document.querySelector("#coachTitle");
+const coachNote = document.querySelector("#coachNote");
+const streakCount = document.querySelector("#streakCount");
+const streakFire = document.querySelector("#streakFire");
+const metricIncome = document.querySelector("#metricIncome");
+const metricSaved = document.querySelector("#metricSaved");
+const metricPrevented = document.querySelector("#metricPrevented");
+const metricProgress = document.querySelector("#metricProgress");
+const scoreRing = document.querySelector("#scoreRing");
+const moneyScoreEl = document.querySelector("#moneyScore");
+const scoreHeadline = document.querySelector("#scoreHeadline");
+const scoreSub = document.querySelector("#scoreSub");
+const shareScore = document.querySelector("#shareScore");
+const rayGlasses = document.querySelector("#rayGlasses");
+const proofScans = document.querySelector("#proofScans");
+const proofProtected = document.querySelector("#proofProtected");
+
+const incomeInput = document.querySelector("#income");
+const profileCards = document.querySelectorAll(".profile-card");
+const spectrum = document.querySelector("#spectrum");
+const splitResults = document.querySelector("#splitResults");
+
+const goalForm = document.querySelector("#goalForm");
+const goalName = document.querySelector("#goalName");
+const goalCost = document.querySelector("#goalCost");
+const goalMonthly = document.querySelector("#goalMonthly");
+const goalEta = document.querySelector("#goalEta");
+const goalAdvice = document.querySelector("#goalAdvice");
+const goalList = document.querySelector("#goalList");
+const enableNotifications = document.querySelector("#enableNotifications");
+
+const itemName = document.querySelector("#itemName");
+const itemCost = document.querySelector("#itemCost");
+const buyType = document.querySelector("#buyType");
+const useScore = document.querySelector("#useScore");
+const valueScore = document.querySelector("#valueScore");
+const joyScore = document.querySelector("#joyScore");
+const visibilityCheck = document.querySelector("#visibilityCheck");
+const waitCheck = document.querySelector("#waitCheck");
+const buyAnswer = document.querySelector("#buyAnswer");
+const scanScore = document.querySelector("#scanScore");
+const verdict = document.querySelector("#verdict");
+const verdictEmoji = document.querySelector("#verdictEmoji");
+const rayQuip = document.querySelector("#rayQuip");
+const buyReason = document.querySelector("#buyReason");
+const futureCard = document.querySelector("#futureCard");
+const altSuggestion = document.querySelector("#altSuggestion");
+const scoreStack = document.querySelector("#scoreStack");
+const simBuyValue = document.querySelector("#simBuyValue");
+const simBuyNote = document.querySelector("#simBuyNote");
+const simSkipValue = document.querySelector("#simSkipValue");
+const simSkipNote = document.querySelector("#simSkipNote");
+const deepScanPanel = document.querySelector("#deepScanPanel");
+const deepScanStatus = document.querySelector("#deepScanStatus");
+const deepScanList = document.querySelector("#deepScanList");
+const scanHistory = document.querySelector("#scanHistory");
+
+const particles = Array.from({ length: 90 }, () => ({
+  x: Math.random(),
+  y: Math.random(),
+  r: 0.6 + Math.random() * 2.4,
+  vx: -0.00025 + Math.random() * 0.0005,
+  vy: 0.00015 + Math.random() * 0.00075,
+  hue: [190, 232, 248, 258, 262][Math.floor(Math.random() * 5)],
+}));
+
+const isSnowSeason = new Date().getMonth() === 11;
+const snowflakes = isSnowSeason
+  ? Array.from({ length: 60 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 1.2 + Math.random() * 2.2,
+      vy: 0.0004 + Math.random() * 0.0006,
+      drift: Math.random() * 0.0006 - 0.0003,
+    }))
+  : [];
+
+const numberAnimTokens = new WeakMap();
+
+function animateNumber(el, to, duration = 600) {
+  if (!el) return;
+  const from = Number(el.textContent.replace(/[^\d.-]/g, "")) || 0;
+  if (from === to) {
+    el.textContent = String(to);
+    return;
   }
-  updateCountdown();
-  setInterval(updateCountdown, 1000);
+  const token = Symbol();
+  numberAnimTokens.set(el, token);
+  const start = performance.now();
+  const tick = (now) => {
+    if (numberAnimTokens.get(el) !== token) return;
+    const progress = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    el.textContent = String(Math.round(from + (to - from) * eased));
+    if (progress < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
 
-  const FORMSPREE_ENDPOINT = 'https://formspree.io/f/xvzeeoew';
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  }[char]));
+}
 
-  function isValidEmail(value){
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+function rupees(value) {
+  return `Rs ${currency.format(Math.max(0, Math.round(value || 0)))}`;
+}
+
+function todayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function saveState() {
+  localStorage.setItem(storeKey, JSON.stringify(state));
+}
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storeKey) || localStorage.getItem(oldStoreKey) || "{}");
+    Object.assign(state, saved);
+    state.userName = saved.userName || defaultState.userName;
+    state.agentName = saved.agentName || defaultState.agentName;
+    state.goals = Array.isArray(saved.goals) ? saved.goals : [];
+    state.scans = Array.isArray(saved.scans) ? saved.scans : [];
+    state.streak = Number(saved.streak) || 0;
+    state.setupComplete = Boolean(saved.setupComplete);
+    state.birthday = saved.birthday || "";
+    state.milestonesSeen = Array.isArray(saved.milestonesSeen) ? saved.milestonesSeen : [];
+  } catch {
+    saveState();
+  }
+}
+
+function getProfile() {
+  return profiles[state.profile] || profiles.student;
+}
+
+function syncInputs() {
+  userName.value = state.userName;
+  agentName.value = state.agentName;
+  setupIncome.value = state.income;
+  profileSelect.value = state.profile;
+  incomeInput.value = state.income;
+  userBirthday.value = state.birthday || "";
+  profileCards.forEach((card) => card.classList.toggle("active", card.dataset.profile === state.profile));
+}
+
+function getTimeGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 5) return "Still up.";
+  if (hour < 12) return `Good morning, ${state.userName}.`;
+  if (hour < 17) return `Good afternoon, ${state.userName}.`;
+  if (hour < 21) return `Good evening, ${state.userName}.`;
+  return `Good night, ${state.userName}.`;
+}
+
+function isSunday() {
+  return new Date().getDay() === 0;
+}
+
+function getHoursProtected() {
+  const hourlyRate = Math.max(1, state.income / 160);
+  return Math.round(getProtectedAmount() / hourlyRate);
+}
+
+function computeMoneyScore() {
+  const streakPoints = Math.min(24, state.streak * 2.4);
+  const preventedPoints = Math.min(28, getPreventedCount() * 5);
+  const goalPoints = Math.min(24, getTopGoalProgress() * 0.24);
+  const goalCountPoints = Math.min(14, state.goals.length * 4);
+  const base = 12;
+  return Math.max(1, Math.min(99, Math.round(base + streakPoints + preventedPoints + goalPoints + goalCountPoints)));
+}
+
+function updateIdentity() {
+  const profile = getProfile();
+  document.body.classList.toggle("setup-complete", state.setupComplete);
+  profileTag.textContent = `${profile.label} spectrum`;
+
+  welcomeTitle.textContent = getTimeGreeting();
+  if (isSunday()) {
+    welcomeText.textContent = "Weekly reflection: today wasn't about saving money. It was about protecting your future. Look back at your week before it resets.";
+  } else {
+    const hours = getHoursProtected();
+    welcomeText.textContent = hours > 0
+      ? `Today wasn't about saving money. It was about protecting ${hours} ${hours === 1 ? "hour" : "hours"} of your work.`
+      : `${state.agentName} remembers your setup, goals, streak, and scans, right here in this browser.`;
   }
 
-  function handleWaitlist(formId, inputId, msgId){
-    const form = document.getElementById(formId);
-    const input = document.getElementById(inputId);
-    const btn = form.querySelector('.btn');
-    const originalBtnText = btn.textContent;
-    const msg = document.getElementById(msgId);
+  coachName.textContent = `${state.agentName}'s note`;
+  streakCount.textContent = state.streak;
+  streakFire.classList.toggle("show", state.streak > 0);
+  rayGlasses.classList.toggle("show", isSunday());
 
-    form.addEventListener('submit', function(e){
-      e.preventDefault();
+  const score = computeMoneyScore();
+  animateNumber(moneyScoreEl, score, 800);
+  scoreRing.style.setProperty("--score", `${score}%`);
+  if (score >= 80) {
+    scoreHeadline.textContent = "This is elite discipline.";
+    scoreSub.textContent = "Your habits are doing the heavy lifting now.";
+  } else if (score >= 55) {
+    scoreHeadline.textContent = "Building momentum.";
+    scoreSub.textContent = "Streak, prevented buys, and goal progress all feed this number.";
+  } else {
+    scoreHeadline.textContent = "Every score starts somewhere.";
+    scoreSub.textContent = "One check-in and one skipped impulse buy moves this fast.";
+  }
 
-      const email = input.value.trim();
-      if(!isValidEmail(email)){
-        msg.textContent = 'Please enter a valid email address.';
-        msg.style.color = '#ff8787';
-        msg.classList.add('show');
-        return;
-      }
+  renderMetrics();
+}
 
-      btn.textContent = 'Joining...';
-      btn.disabled = true;
-      msg.classList.remove('show');
+function getSaveAmount() {
+  const savePercent = getProfile().split.find((bucket) => bucket[0] === "Save")[1];
+  return state.income * (savePercent / 100);
+}
 
-      fetch(FORMSPREE_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email })
-      })
-      .then(function(response){
-        if(response.ok){
-          input.value = '';
-          msg.textContent = "✨ You're in. Check your inbox.";
-          msg.style.color = '#a9ffcf';
-          msg.classList.add('show');
-        } else {
-          throw new Error('Formspree error');
-        }
-      })
-      .catch(function(){
-        msg.textContent = 'Something went wrong. Please try again.';
-        msg.style.color = '#ff8787';
-        msg.classList.add('show');
-      })
-      .finally(function(){
-        btn.textContent = originalBtnText;
-        btn.disabled = false;
-      });
+function getProtectedAmount() {
+  return state.scans
+    .filter((scan) => /skip|find better|wait/i.test(scan.verdict))
+    .reduce((total, scan) => total + (Number(scan.cost) || 0), 0);
+}
+
+function getPreventedCount() {
+  return state.scans.filter((scan) => /skip|find better/i.test(scan.verdict)).length;
+}
+
+function getTopGoalProgress() {
+  const topGoal = state.goals[0];
+  if (!topGoal) return 0;
+  return Math.min(100, Math.round((topGoal.monthly / topGoal.cost) * 100));
+}
+
+function renderMetrics() {
+  metricIncome.textContent = rupees(state.income);
+  const monthlyHours = Math.round(getSaveAmount() / Math.max(1, state.income / 160));
+  metricSaved.textContent = monthlyHours > 0 ? `${monthlyHours} hrs of work / mo` : rupees(getSaveAmount());
+  metricSaved.title = `${rupees(getSaveAmount())} planned this month`;
+  metricPrevented.textContent = getPreventedCount();
+  const topGoal = state.goals[0];
+  metricProgress.textContent = topGoal ? `${getTopGoalProgress()}% · ${topGoal.name}` : "0%";
+  proofScans.textContent = currency.format(2341 + state.scans.length);
+  proofProtected.textContent = rupees(482000 + getProtectedAmount());
+}
+
+function renderSplit() {
+  state.income = Math.max(0, Number(incomeInput.value) || 0);
+  setupIncome.value = state.income;
+  const profile = getProfile();
+
+  spectrum.innerHTML = profile.split
+    .map((bucket) => `<span style="background:${bucket[2]}; width:${bucket[1]}%"></span>`)
+    .join("");
+
+  splitResults.innerHTML = profile.split
+    .map(([name, percent, color, note]) => {
+      const amount = state.income * (percent / 100);
+      const icons = { Spend: "💰", Save: "🛡", Invest: "📈", Live: "☕" };
+      return `
+        <article class="bucket">
+          <span class="dot" style="color:${color}; background:${color}"></span>
+          <h3>${icons[name] || "•"} ${name}</h3>
+          <strong>${rupees(amount)}</strong>
+          <p>${percent}% - ${note}</p>
+          <div class="progress"><span style="width:${percent}%"></span></div>
+        </article>
+      `;
+    })
+    .join("");
+
+  const savedGoals = state.goals.length;
+  if (savedGoals > 2) {
+    coachTitle.textContent = "Your vault has range.";
+    coachNote.textContent = "Multiple goals are saved. Pryzm keeps them visible so spending has context.";
+  } else if (state.profile === "hustler") {
+    coachTitle.textContent = "Sharp beam, high focus.";
+    coachNote.textContent = "Aggressive mode is powerful, but keep the Live lane alive so the plan lasts.";
+  } else {
+    coachTitle.textContent = "No restart needed.";
+    coachNote.textContent = "Your setup and goals are saved locally. Come back and your prism is still here.";
+  }
+
+  saveState();
+  renderMetrics();
+  renderBuyCheck(false);
+}
+
+function monthsFor(cost, monthly) {
+  if (!cost || !monthly) return 0;
+  return Math.ceil(cost / monthly);
+}
+
+function renderGoalPreview() {
+  const cost = Math.max(0, Number(goalCost.value) || 0);
+  const monthly = Math.max(0, Number(goalMonthly.value) || 0);
+  const months = monthsFor(cost, monthly);
+  goalEta.textContent = months ? `${months} ${months === 1 ? "month" : "months"}` : "Set it up";
+  goalAdvice.textContent = months
+    ? `${rupees(monthly)} monthly gets ${goalName.value || "this goal"} into your vault with a clear timeline.`
+    : "Add a target and monthly save amount to see the timeline.";
+}
+
+function addGoal(name, cost, monthly) {
+  const cleanName = name.trim();
+  const months = monthsFor(cost, monthly);
+  if (!cleanName || !months) return;
+  state.goals.unshift({
+    id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
+    name: cleanName,
+    cost,
+    monthly,
+    months,
+    createdAt: new Date().toISOString(),
+  });
+  saveState();
+  renderGoals();
+  renderMetrics();
+  celebrateBurst();
+}
+
+function renderGoals() {
+  if (!state.goals.length) {
+    goalList.innerHTML = `
+      <article class="goal-item">
+        <span class="label">Empty vault</span>
+        <h3>No saved goals yet</h3>
+        <p>Add one goal so Pryzm can keep reminding you what the money is for.</p>
+      </article>
+    `;
+    return;
+  }
+
+  goalList.innerHTML = state.goals
+    .map((goal) => {
+      const progress = Math.min(100, Math.round((goal.monthly / goal.cost) * 100));
+      return `
+        <article class="goal-item">
+          <div class="goal-item-top">
+            <div>
+              <span class="label">${goal.months} ${goal.months === 1 ? "month" : "months"}</span>
+              <h3>${escapeHtml(goal.name)}</h3>
+            </div>
+            <button class="delete-goal" type="button" data-delete="${goal.id}" aria-label="Delete ${escapeHtml(goal.name)}">x</button>
+          </div>
+          <p>${rupees(goal.monthly)} monthly toward ${rupees(goal.cost)}.</p>
+          <div class="progress"><span style="width:${progress}%"></span></div>
+        </article>
+      `;
+    })
+    .join("");
+  renderMetrics();
+}
+
+function getLiveBudget() {
+  const livePercent = getProfile().split.find((bucket) => bucket[0] === "Live")[1];
+  return state.income * (livePercent / 100);
+}
+
+function getBuyScore() {
+  const cost = Math.max(0, Number(itemCost.value) || 0);
+  const liveBudget = getLiveBudget();
+  const remainingLive = Math.max(0, liveBudget - getMonthlyLiveSpend());
+  const use = Number(useScore.value);
+  const value = Number(valueScore.value);
+  const joy = Number(joyScore.value);
+  let typeBonus = 0;
+
+  if (buyType.value === "productive") typeBonus = 14;
+  if (buyType.value === "fun") typeBonus = 8;
+  if (buyType.value === "style") typeBonus = 3;
+  if (buyType.value === "impulse") typeBonus = -18;
+
+  const stats = getCategoryStatsThisMonth(buyType.value);
+  const patternPenalty = buyType.value === "impulse" || buyType.value === "style" ? Math.min(16, stats.bought * 6) : 0;
+
+  const honesty = (visibilityCheck.checked ? 10 : -8) + (waitCheck.checked ? 12 : -10);
+  const budgetBase = remainingLive > 0 ? remainingLive : liveBudget * 0.3;
+  const budgetScore = Math.max(0, Math.min(24, Math.round((budgetBase / Math.max(cost, 1)) * 18)));
+  const score = Math.max(0, Math.min(100, use * 8 + value * 9 + joy * 7 + typeBonus + honesty + budgetScore - patternPenalty));
+  return { score, cost, liveBudget, use, value, joy };
+}
+
+function getFutureImpact(cost, mood) {
+  const topGoal = state.goals[0];
+  if (!topGoal || !cost) {
+    return mood === "yes"
+      ? "Future Me: Buy it from planned money, not from your goal vault."
+      : "Future Me: Add a goal first and Pryzm will show exactly what this purchase delays.";
+  }
+
+  const delayDays = Math.max(1, Math.ceil((cost / Math.max(topGoal.monthly, 1)) * 30));
+
+  if (mood === "yes") {
+    return `✅ ${topGoal.name} stays on schedule if this comes from Live money, not the Vault.`;
+  }
+
+  return `⚠ Buying this delays ${topGoal.name} by ${delayDays} ${delayDays === 1 ? "day" : "days"}.`;
+}
+
+function getRayQuip(itemRaw, mood) {
+  const item = itemRaw.toLowerCase();
+  if (/jordan|sneaker|shoe|hype/.test(item)) {
+    return mood === "yes"
+      ? "Those are clean. Still not cleaner than your savings."
+      : "Those are clean. Your Vault is cleaner.";
+  }
+  if (/food|snack|zomato|swiggy|delivery|burger|pizza|coffee/.test(item)) {
+    return "You're hungry. Your bank account isn't.";
+  }
+  if (/ps5|playstation|xbox|console|game/.test(item)) {
+    return mood === "yes"
+      ? "You deserve nice things. Just make sure Future You agrees."
+      : "Future You already voted. It was a no.";
+  }
+  if (/phone|iphone|laptop|macbook/.test(item)) {
+    return mood === "yes"
+      ? "Upgrade energy. Just don't downgrade the goal."
+      : "The one you have still works. This one is a want in a trench coat.";
+  }
+  const yesLines = ["This one's fair. Enjoy it on purpose.", "Go ahead. This is what the Live money is for."];
+  const waitLines = ["Not a no. Just not a right-now.", "Sleep on it. Literally, give it one night."];
+  const noLines = ["This purchase is doing a lot of talking for very little use.", "Shiny, sure. Worth it, not really."];
+  const pool = mood === "yes" ? yesLines : mood === "no" ? noLines : waitLines;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function isThisMonth(iso) {
+  const d = new Date(iso);
+  const now = new Date();
+  return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+}
+
+function getMonthlyLiveSpend() {
+  return state.scans
+    .filter((scan) => isThisMonth(scan.createdAt) && /worth/i.test(scan.verdict))
+    .reduce((total, scan) => total + (Number(scan.cost) || 0), 0);
+}
+
+function getCategoryStatsThisMonth(type) {
+  const scans = state.scans.filter((scan) => isThisMonth(scan.createdAt) && scan.buyType === type);
+  return {
+    count: scans.length,
+    bought: scans.filter((scan) => /worth/i.test(scan.verdict)).length,
+    skipped: scans.filter((scan) => /skip|find better/i.test(scan.verdict)).length,
+  };
+}
+
+const buyTypeLabels = {
+  productive: "skill / health / productive",
+  fun: "fun / memory",
+  style: "style / status",
+  impulse: "impulse scroll",
+};
+
+const valueDurationLines = {
+  productive: "Productive buys tend to keep paying off for months. That's the biggest reason this category scores higher.",
+  fun: "Memories from fun spends fade over weeks — not worthless, just short. Worth weighing against what else that money could do.",
+  style: "Status buys lose their shine fast, usually the moment the next trend shows up.",
+  impulse: "Impulse-scroll buys have the shortest satisfaction window of any category here — often hours, not days.",
+};
+
+function getDeepScanBreakdown(cost, mood) {
+  if (!cost) {
+    return [{ icon: "•", text: "Add a cost so Ray can actually run the numbers." }];
+  }
+
+  const lines = [];
+  const liveBudget = getLiveBudget();
+  const spentSoFar = getMonthlyLiveSpend();
+  const remainingLive = Math.max(0, liveBudget - spentSoFar);
+  const pctOfRemaining = remainingLive > 0 ? Math.min(999, Math.round((cost / remainingLive) * 100)) : 999;
+  lines.push({
+    icon: pctOfRemaining > 60 ? "⚠" : "✓",
+    text: remainingLive > 0
+      ? `This is ${pctOfRemaining}% of the ${rupees(remainingLive)} you have left in Live money this month.`
+      : `Your Live money for this month is already spent, based on what you've scanned as "worth it" so far.`,
+  });
+
+  const type = buyType.value;
+  const stats = getCategoryStatsThisMonth(type);
+  lines.push({
+    icon: stats.skipped > stats.bought ? "✓" : "•",
+    text: stats.count > 0
+      ? `You've run ${stats.count} "${buyTypeLabels[type]}" scan${stats.count === 1 ? "" : "s"} this month — ${stats.bought} bought, ${stats.skipped} skipped.`
+      : `This is your first "${buyTypeLabels[type]}" scan this month, so there's no pattern yet — just this decision.`,
+  });
+
+  const topGoal = state.goals[0];
+  if (topGoal) {
+    const delayDays = Math.max(1, Math.ceil((cost / Math.max(topGoal.monthly, 1)) * 30));
+    lines.push({
+      icon: mood === "yes" ? "✓" : "⚠",
+      text: mood === "yes"
+        ? `${topGoal.name} stays on track if this comes from Live money, not the Vault.`
+        : `Buying this pushes ${topGoal.name} back by ${delayDays} ${delayDays === 1 ? "day" : "days"}.`,
+    });
+  } else {
+    lines.push({ icon: "•", text: "You don't have a goal in the Vault yet, so Ray can't measure the trade-off against anything concrete." });
+  }
+
+  lines.push({ icon: "•", text: valueDurationLines[type] });
+
+  const bothHonest = visibilityCheck.checked && waitCheck.checked;
+  const neitherHonest = !visibilityCheck.checked && !waitCheck.checked;
+  lines.push({
+    icon: bothHonest ? "✓" : neitherHonest ? "⚠" : "•",
+    text: bothHonest
+      ? "You said you'd still want this with nobody watching, and you gave it 24 hours. That's the strongest signal in this whole scan."
+      : neitherHonest
+        ? "You skipped both the audience check and the 24-hour wait — that combination is usually where regret shows up later."
+        : !visibilityCheck.checked
+          ? "You're not sure you'd want this without an audience. That's worth sitting with."
+          : "You haven't waited 24 hours yet. Ray weighs patience heavily.",
+  });
+
+  return lines;
+}
+
+let deepScanTimer = null;
+
+function renderDeepScan(cost, mood) {
+  deepScanPanel.classList.add("scanning");
+  deepScanStatus.textContent = "Analyzing…";
+  clearTimeout(deepScanTimer);
+  deepScanTimer = setTimeout(() => {
+    const lines = getDeepScanBreakdown(cost, mood);
+    deepScanList.innerHTML = lines
+      .map((line, i) => `
+        <li style="animation-delay:${i * 90}ms">
+          <span class="ds-icon">${escapeHtml(line.icon)}</span>
+          <span>${escapeHtml(line.text)}</span>
+        </li>
+      `)
+      .join("");
+    deepScanStatus.textContent = "Complete";
+    deepScanPanel.classList.remove("scanning");
+  }, 420);
+}
+
+function getAltSuggestion(mood, cost) {
+  if (!cost) return "";
+  if (mood === "yes") return "Go for it — this is Live money doing its job.";
+  if (mood === "no") return "Skip today. Buy it guilt-free next Friday if you still want it.";
+  return "Give it 24 hours. Re-scan tomorrow with a cooler head.";
+}
+
+function updateSimulator(cost) {
+  const topGoal = state.goals[0];
+  if (!topGoal || !cost) {
+    simBuyValue.textContent = "—";
+    simSkipValue.textContent = "—";
+    simBuyNote.textContent = "Add a cost and a goal to see the trade-off.";
+    simSkipNote.textContent = "Skipping moves your goal closer, not further.";
+    return;
+  }
+  const delayDays = Math.max(1, Math.ceil((cost / Math.max(topGoal.monthly, 1)) * 30));
+  simBuyValue.textContent = `+${delayDays} ${delayDays === 1 ? "day" : "days"}`;
+  simBuyNote.textContent = `${topGoal.name} arrives ${delayDays} ${delayDays === 1 ? "day" : "days"} later.`;
+  simSkipValue.textContent = `-${delayDays} ${delayDays === 1 ? "day" : "days"}`;
+  simSkipNote.textContent = `${topGoal.name} arrives ${delayDays} ${delayDays === 1 ? "day" : "days"} sooner.`;
+}
+
+function playTone(type) {
+  audioContext = audioContext || new AudioContext();
+  const now = audioContext.currentTime;
+  const notes = type === "yes" ? [523, 659, 784, 1046] : type === "no" ? [247, 196, 155] : [392, 494, 392];
+
+  notes.forEach((freq, index) => {
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    osc.type = type === "no" ? "sawtooth" : "triangle";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, now + index * 0.11);
+    gain.gain.exponentialRampToValueAtTime(0.11, now + index * 0.11 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + index * 0.11 + 0.16);
+    osc.connect(gain).connect(audioContext.destination);
+    osc.start(now + index * 0.11);
+    osc.stop(now + index * 0.11 + 0.18);
+  });
+}
+
+let musicPlaying = false;
+let musicNodes = null;
+let musicInterval = null;
+
+function startMusic() {
+  audioContext = audioContext || new AudioContext();
+  const now = audioContext.currentTime;
+  const padGain = audioContext.createGain();
+  padGain.gain.value = 0.0001;
+  padGain.connect(audioContext.destination);
+  const oscs = [130.81, 196.0].map((freq) => {
+    const osc = audioContext.createOscillator();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    osc.connect(padGain);
+    osc.start();
+    return osc;
+  });
+  padGain.gain.linearRampToValueAtTime(0.032, now + 2.2);
+  musicNodes = { oscs, padGain };
+
+  const scale = [523.25, 587.33, 659.25, 783.99, 880.0];
+  musicInterval = setInterval(() => {
+    const t = audioContext.currentTime;
+    const freq = scale[Math.floor(Math.random() * scale.length)];
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.045, t + 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.7);
+    osc.connect(gain).connect(audioContext.destination);
+    osc.start(t);
+    osc.stop(t + 1.8);
+  }, 2200);
+}
+
+function stopMusic() {
+  clearInterval(musicInterval);
+  if (musicNodes) {
+    const now = audioContext.currentTime;
+    musicNodes.padGain.gain.linearRampToValueAtTime(0.0001, now + 1);
+    musicNodes.oscs.forEach((osc) => osc.stop(now + 1.05));
+    musicNodes = null;
+  }
+}
+
+function toggleMusic() {
+  musicPlaying = !musicPlaying;
+  musicToggle.textContent = musicPlaying ? "🎵 Music: On" : "🎵 Music";
+  musicToggle.setAttribute("aria-pressed", String(musicPlaying));
+  if (musicPlaying) startMusic();
+  else stopMusic();
+}
+
+function saveScan(verdictText, score) {
+  const scan = {
+    id: Date.now(),
+    item: itemName.value.trim() || "Unnamed item",
+    verdict: verdictText,
+    score,
+    cost: Math.max(0, Number(itemCost.value) || 0),
+    buyType: buyType.value,
+    createdAt: new Date().toISOString(),
+  };
+  state.scans = [scan, ...state.scans].slice(0, 30);
+  saveState();
+  updateIdentity();
+  renderScanHistory();
+}
+
+function renderScanHistory() {
+  if (!state.scans.length) {
+    scanHistory.innerHTML = `
+      <article class="scan-card">
+        <span>History</span>
+        <strong>No scans yet</strong>
+        <p>Your past decisions will show here, so Pryzm starts proving what it saved you.</p>
+      </article>
+    `;
+    return;
+  }
+
+  scanHistory.innerHTML = state.scans.slice(0, 3).map((scan) => {
+    const good = /worth/i.test(scan.verdict);
+    return `
+      <article class="scan-card ${good ? "good" : "bad"}">
+        <span>${scan.verdict} • Score ${scan.score}</span>
+        <strong>${escapeHtml(scan.item)}</strong>
+        <p>${good ? "Bought with intention" : `Protected ${rupees(scan.cost || 0)}`}</p>
+      </article>
+    `;
+  }).join("");
+}
+
+function renderBuyCheck(shouldPlay = true) {
+  const item = itemName.value.trim() || "This";
+  const { score, cost, liveBudget, use, value, joy } = getBuyScore();
+  let mood = "wait";
+
+  animateNumber(scanScore, score, 500);
+  buyAnswer.style.setProperty("--scan", `${score}%`);
+
+  if (!cost) {
+    verdict.textContent = "Add price";
+    buyReason.textContent = "Pryzm needs the cost before it can scan the purchase.";
+  } else if (score >= 74 && waitCheck.checked) {
+    verdict.textContent = "Worth it";
+    buyReason.textContent = `${item} passes the scan: useful enough, valuable enough, and not only hype.`;
+    mood = "yes";
+  } else if (score >= 54) {
+    verdict.textContent = "Wait and re-scan";
+    buyReason.textContent = `${item} is not a hard no. Wait 24 hours, then scan it again with a cooler head.`;
+  } else if (buyType.value === "fun") {
+    verdict.textContent = "Find better fun";
+    buyReason.textContent = `${item} may be fun, but this money can probably create a better memory elsewhere.`;
+    mood = "no";
+  } else {
+    verdict.textContent = "Skip for now";
+    buyReason.textContent = `${item} is too shiny for the value it adds. Save the money or put it toward a vault goal.`;
+    mood = "no";
+  }
+
+  const colors = { yes: "#7f66ff", wait: "#5f73ff", no: "#55d7ff" };
+  verdict.style.background = colors[mood];
+  verdict.textContent = cost ? `${verdict.textContent} — ${score}%` : verdict.textContent;
+  rayQuip.textContent = getRayQuip(item, mood);
+  futureCard.textContent = getFutureImpact(cost, mood);
+  altSuggestion.textContent = getAltSuggestion(mood, cost);
+  updateSimulator(cost);
+  renderDeepScan(cost, mood);
+  const scoreRows = [
+    ["Use", use],
+    ["Value", value],
+    ["Joy", joy],
+    ["Budget", Math.max(1, Math.min(5, Math.round((liveBudget / Math.max(cost, 1)) * 5)))],
+  ];
+  scoreStack.innerHTML = scoreRows
+    .map(([label]) => `
+      <div class="score-row">
+        <span>${label}</span>
+        <div class="score-bar"><span style="width:0%"></span></div>
+      </div>
+    `)
+    .join("");
+  requestAnimationFrame(() => {
+    scoreStack.querySelectorAll(".score-bar span").forEach((bar, i) => {
+      bar.style.width = `${Math.min(100, scoreRows[i][1] * 20)}%`;
+    });
+  });
+
+  if (shouldPlay && lastVerdict !== verdict.textContent) {
+    playTone(mood);
+    saveScan(verdict.textContent, score);
+    buyAnswer.classList.remove("pulse");
+    void buyAnswer.offsetWidth;
+    buyAnswer.classList.add("pulse");
+
+    verdict.classList.remove("mood-yes", "mood-no", "mood-wait");
+    void verdict.offsetWidth;
+    verdict.classList.add(`mood-${mood}`);
+
+    const emojiByMood = { yes: "🔥", no: "💀", wait: "👀" };
+    verdictEmoji.style.animation = "none";
+    verdictEmoji.textContent = emojiByMood[mood];
+    void verdictEmoji.offsetWidth;
+    verdictEmoji.style.animation = "";
+
+    if (mood === "yes") confettiBurst(verdict);
+  }
+  lastVerdict = verdict.textContent;
+}
+
+const milestoneLines = {
+  7: "Bro... you're actually becoming disciplined.",
+  30: "30 days. This isn't a phase anymore, it's a habit.",
+  100: "You've changed.",
+};
+
+function celebrateBurst() {
+  const burst = document.createElement("div");
+  burst.className = "vibe-burst";
+  for (let i = 0; i < 14; i += 1) {
+    const bit = document.createElement("span");
+    const angle = (Math.PI * 2 * i) / 14;
+    bit.style.setProperty("--dx", `${Math.cos(angle) * 70}px`);
+    bit.style.setProperty("--dy", `${Math.sin(angle) * 70}px`);
+    burst.appendChild(bit);
+  }
+  document.body.appendChild(burst);
+  setTimeout(() => burst.remove(), 900);
+}
+
+function confettiBurst(anchorEl) {
+  const colors = ["#55d7ff", "#7f66ff", "#9b7bff", "#b399ff", "#ffffff"];
+  const rect = anchorEl ? anchorEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
+  const originX = rect.left + rect.width / 2;
+  const originY = rect.top + rect.height / 2;
+  const field = document.createElement("div");
+  field.className = "confetti-field";
+  for (let i = 0; i < 24; i += 1) {
+    const bit = document.createElement("span");
+    bit.className = "confetti-bit";
+    const angle = Math.random() * Math.PI * 2;
+    const distance = 90 + Math.random() * 110;
+    bit.style.left = `${originX}px`;
+    bit.style.top = `${originY}px`;
+    bit.style.background = colors[Math.floor(Math.random() * colors.length)];
+    bit.style.setProperty("--dx", `${Math.cos(angle) * distance}px`);
+    bit.style.setProperty("--dy", `${Math.sin(angle) * distance - 60}px`);
+    bit.style.setProperty("--rot", `${Math.random() * 720 - 360}deg`);
+    bit.style.animationDelay = `${Math.random() * 80}ms`;
+    field.appendChild(bit);
+  }
+  document.body.appendChild(field);
+  setTimeout(() => field.remove(), 1200);
+}
+
+function runDailyCheck() {
+  const today = todayKey();
+  if (state.lastCheckIn !== today) {
+    state.streak += 1;
+    state.lastCheckIn = today;
+    playTone("yes");
+    if (milestoneLines[state.streak] && !state.milestonesSeen.includes(state.streak)) {
+      state.milestonesSeen.push(state.streak);
+      showRayToast(`${state.agentName} · ${state.streak}-day streak`, milestoneLines[state.streak]);
+      celebrateBurst();
+    }
+  }
+  saveState();
+  updateIdentity();
+}
+
+function checkBirthday() {
+  if (!state.birthday) return;
+  const today = new Date();
+  const bday = new Date(state.birthday);
+  if (bday.getMonth() === today.getMonth() && bday.getDate() === today.getDate()) {
+    setTimeout(() => {
+      showRayToast(state.agentName, `🎂 Happy birthday, ${state.userName}. Spend on memories today, not just goals.`);
+      celebrateBurst();
+    }, 5500);
+  }
+}
+
+async function enableReminderNotifications() {
+  if (!("Notification" in window)) {
+    goalAdvice.textContent = "This browser does not support notifications, but your vault is still saved.";
+    return;
+  }
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") {
+    goalAdvice.textContent = "Notifications are blocked. Your data still saves in Pryzm.";
+    return;
+  }
+  const topGoal = state.goals[0];
+  new Notification("Pryzm reminder", {
+    body: topGoal ? `Remember ${topGoal.name}. That is what the money is for.` : "Add a goal to your vault.",
+  });
+  goalAdvice.textContent = "Reminder enabled. For true scheduled phone reminders later, Pryzm will need a hosted app worker.";
+}
+
+function downloadMoneyScoreCard() {
+  const score = computeMoneyScore();
+  const percentile = Math.max(5, Math.min(97, score - 5));
+  const card = document.createElement("canvas");
+  card.width = 900;
+  card.height = 1120;
+  const c = card.getContext("2d");
+
+  const bg = c.createLinearGradient(0, 0, 900, 1120);
+  bg.addColorStop(0, "#050505");
+  bg.addColorStop(1, "#141416");
+  c.fillStyle = bg;
+  c.fillRect(0, 0, 900, 1120);
+
+  const glow = c.createRadialGradient(450, 380, 40, 450, 380, 420);
+  glow.addColorStop(0, "rgba(85,215,255,0.18)");
+  glow.addColorStop(1, "rgba(85,215,255,0)");
+  c.fillStyle = glow;
+  c.fillRect(0, 0, 900, 1120);
+
+  c.textAlign = "center";
+  c.fillStyle = "#8ea0ff";
+  c.font = "900 30px Inter, sans-serif";
+  c.fillText("✨ MONEY SCORE", 450, 200);
+
+  c.fillStyle = "#ffffff";
+  c.font = "950 300px Inter, sans-serif";
+  c.fillText(String(score), 450, 560);
+
+  c.fillStyle = "#c9c4e6";
+  c.font = "800 34px Inter, sans-serif";
+  c.fillText(`Better than ${percentile}% of users this week`, 450, 650);
+
+  c.fillStyle = "#dbe7ff";
+  c.font = "850 26px Inter, sans-serif";
+  c.fillText(`${state.userName || "A Pryzm user"} · ${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`, 450, 720);
+
+  c.fillStyle = "#ffffff";
+  c.font = "950 54px Inter, sans-serif";
+  c.fillText("PRYZM", 450, 990);
+  c.fillStyle = "#a7a3ba";
+  c.font = "700 26px Inter, sans-serif";
+  c.fillText("Money, split into clarity.", 450, 1035);
+
+  const link = document.createElement("a");
+  link.download = "pryzm-money-score.png";
+  link.href = card.toDataURL("image/png");
+  link.click();
+  playTone("yes");
+}
+
+function resizeCanvas() {
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(window.innerWidth * ratio);
+  canvas.height = Math.floor(window.innerHeight * ratio);
+  canvas.style.width = `${window.innerWidth}px`;
+  canvas.style.height = `${window.innerHeight}px`;
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+}
+
+function drawCanvas() {
+  ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  particles.forEach((p) => {
+    p.x += p.vx;
+    p.y += p.vy;
+    if (p.x < -0.05) p.x = 1.05;
+    if (p.x > 1.05) p.x = -0.05;
+    if (p.y > 1.05) p.y = -0.05;
+
+    const x = p.x * window.innerWidth;
+    const y = p.y * window.innerHeight;
+    const gradient = ctx.createRadialGradient(x, y, 0, x, y, p.r * 8);
+    gradient.addColorStop(0, `hsla(${p.hue}, 100%, 68%, 0.72)`);
+    gradient.addColorStop(1, `hsla(${p.hue}, 100%, 68%, 0)`);
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(x, y, p.r * 8, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  if (snowflakes.length) {
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    snowflakes.forEach((flake) => {
+      flake.y += flake.vy;
+      flake.x += flake.drift;
+      if (flake.y > 1.05) flake.y = -0.05;
+      if (flake.x < -0.05) flake.x = 1.05;
+      if (flake.x > 1.05) flake.x = -0.05;
+      const x = flake.x * window.innerWidth;
+      const y = flake.y * window.innerHeight;
+      ctx.beginPath();
+      ctx.arc(x, y, flake.r * 2, 0, Math.PI * 2);
+      ctx.fill();
     });
   }
-  handleWaitlist('waitlist-form','email-input','success-msg');
-  handleWaitlist('waitlist-form-2','email-input-2','success-msg-2');
-</script>
 
-</body>
+  requestAnimationFrame(drawCanvas);
+}
+
+setupForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  state.userName = userName.value.trim() || "friend";
+  state.agentName = agentName.value.trim() || "Pryzm";
+  state.profile = profileSelect.value;
+  state.income = Math.max(0, Number(setupIncome.value) || 0);
+  state.birthday = userBirthday.value || "";
+  state.setupComplete = true;
+  if (!state.goals.length && starterGoal.value.trim()) {
+    addGoal(starterGoal.value.trim(), 45000, Math.max(500, Math.round(state.income * 0.2)));
+  }
+  saveState();
+  syncInputs();
+  updateIdentity();
+  renderSplit();
+  renderGoals();
+  document.querySelector("#dashboard").scrollIntoView({ behavior: "smooth" });
+});
+
+editProfile.addEventListener("click", () => {
+  window.location.hash = "onboard";
+  document.querySelector("#onboard").scrollIntoView({ behavior: "smooth" });
+});
+
+resetJourney.addEventListener("click", () => {
+  Object.assign(state, structuredClone(defaultState));
+  localStorage.removeItem(storeKey);
+  syncInputs();
+  updateIdentity();
+  renderSplit();
+  renderGoals();
+  renderGoalPreview();
+  renderScanHistory();
+  window.location.hash = "onboard";
+  document.querySelector("#onboard").scrollIntoView({ behavior: "smooth" });
+});
+
+profileCards.forEach((card) => {
+  card.addEventListener("click", () => {
+    state.profile = card.dataset.profile;
+    profileSelect.value = state.profile;
+    syncInputs();
+    updateIdentity();
+    renderSplit();
+  });
+});
+
+incomeInput.addEventListener("input", renderSplit);
+dailyCheck.addEventListener("click", runDailyCheck);
+
+goalForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  addGoal(
+    goalName.value,
+    Math.max(0, Number(goalCost.value) || 0),
+    Math.max(0, Number(goalMonthly.value) || 0)
+  );
+  playTone("yes");
+});
+
+[goalName, goalCost, goalMonthly].forEach((control) => control.addEventListener("input", renderGoalPreview));
+
+goalList.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-delete]");
+  if (!button) return;
+  state.goals = state.goals.filter((goal) => goal.id !== button.dataset.delete);
+  saveState();
+  renderGoals();
+  renderSplit();
+});
+
+enableNotifications.addEventListener("click", enableReminderNotifications);
+
+[itemName, itemCost, buyType, useScore, valueScore, joyScore, visibilityCheck, waitCheck].forEach((control) => {
+  control.addEventListener("input", () => renderBuyCheck(true));
+  control.addEventListener("change", () => renderBuyCheck(true));
+});
+
+document.querySelector("#vibeTrigger").addEventListener("click", spawnVibeToast);
+shareScore.addEventListener("click", downloadMoneyScoreCard);
+musicToggle.addEventListener("click", toggleMusic);
+
+function openFeedback() {
+  feedbackOverlay.classList.add("open");
+  feedbackEmail.value = "";
+  feedbackMessage.value = "";
+  feedbackRatingValue = 0;
+  feedbackRating.querySelectorAll(".rate-btn").forEach((btn) => btn.classList.remove("picked"));
+  feedbackNote.textContent = FEEDBACK_ENDPOINT
+    ? "This sends straight to us — no email app needed."
+    : "This opens your email app with everything pre-filled — just hit send.";
+  setTimeout(() => feedbackMessage.focus(), 100);
+}
+
+function closeFeedback() {
+  feedbackOverlay.classList.remove("open");
+}
+
+feedbackFab.addEventListener("click", openFeedback);
+footerFeedbackLink.addEventListener("click", openFeedback);
+feedbackClose.addEventListener("click", closeFeedback);
+feedbackOverlay.addEventListener("click", (event) => {
+  if (event.target === feedbackOverlay) closeFeedback();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && feedbackOverlay.classList.contains("open")) closeFeedback();
+});
+
+feedbackRating.addEventListener("click", (event) => {
+  const btn = event.target.closest(".rate-btn");
+  if (!btn) return;
+  feedbackRatingValue = Number(btn.dataset.rate);
+  feedbackRating.querySelectorAll(".rate-btn").forEach((b) => b.classList.remove("picked"));
+  btn.classList.add("picked");
+});
+
+feedbackForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const message = feedbackMessage.value.trim();
+  if (!message) return;
+  const email = feedbackEmail.value.trim();
+  const rating = feedbackRatingValue || "not rated";
+
+  feedbackSubmit.disabled = true;
+  feedbackSubmit.textContent = "Sending…";
+
+  if (FEEDBACK_ENDPOINT) {
+    try {
+      const response = await fetch(FEEDBACK_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          message,
+          email: email || "not provided",
+          rating,
+          user: state.userName,
+          _subject: `Pryzm feedback from ${state.userName || "someone"}`,
+        }),
+      });
+      if (!response.ok) throw new Error("Feedback request failed");
+      closeFeedback();
+      showRayToast(state.agentName, "Feedback sent. Thank you — we actually read these.");
+      celebrateBurst();
+    } catch (err) {
+      feedbackNote.textContent = "Couldn't send automatically — opening your email app instead.";
+      sendFeedbackByMail(message, email, rating);
+    }
+  } else {
+    sendFeedbackByMail(message, email, rating);
+    closeFeedback();
+    showRayToast(state.agentName, "Opening your email app — just hit send to reach us.");
+  }
+
+  feedbackSubmit.disabled = false;
+  feedbackSubmit.textContent = "Send feedback";
+});
+
+function sendFeedbackByMail(message, email, rating) {
+  const subject = encodeURIComponent(`Pryzm feedback from ${state.userName || "someone"}`);
+  const body = encodeURIComponent(
+    `Rating: ${rating}/5\nFrom: ${state.userName || "Anonymous"}${email ? ` (${email})` : ""}\n\n${message}`
+  );
+  window.location.href = `mailto:thepryzm.helpline@gmail.com?subject=${subject}&body=${body}`;
+}
+
+let tiltCard = null;
+document.addEventListener("pointermove", (event) => {
+  if (event.pointerType && event.pointerType !== "mouse") return;
+  const card = event.target.closest(".goal-item, .scan-card, .bucket, .sim-side");
+  if (card !== tiltCard) {
+    if (tiltCard) tiltCard.style.transform = "";
+    tiltCard = card;
+  }
+  if (card) {
+    const rect = card.getBoundingClientRect();
+    const px = (event.clientX - rect.left) / rect.width - 0.5;
+    const py = (event.clientY - rect.top) / rect.height - 0.5;
+    card.style.transform = `perspective(600px) rotateX(${(-py * 9).toFixed(2)}deg) rotateY(${(px * 9).toFixed(2)}deg) translateY(-3px)`;
+  }
+});
+document.addEventListener("pointerleave", () => {
+  if (tiltCard) tiltCard.style.transform = "";
+  tiltCard = null;
+});
+
+let lastSparkle = 0;
+document.addEventListener("pointermove", (event) => {
+  if (event.pointerType && event.pointerType !== "mouse") return;
+  const now = performance.now();
+  if (now - lastSparkle < 60) return;
+  lastSparkle = now;
+  const sparkle = document.createElement("span");
+  sparkle.className = "cursor-sparkle";
+  sparkle.textContent = ["✦", "✧", "⋆", "·"][Math.floor(Math.random() * 4)];
+  sparkle.style.left = `${event.clientX}px`;
+  sparkle.style.top = `${event.clientY}px`;
+  sparkle.style.setProperty("--drift", `${Math.random() * 26 - 13}px`);
+  document.body.appendChild(sparkle);
+  sparkle.addEventListener("animationend", () => sparkle.remove());
+});
+
+document.addEventListener("click", (event) => {
+  const btn = event.target.closest(".mini-btn, .glass-btn, .primary-btn, .text-btn");
+  if (!btn) return;
+  const rect = btn.getBoundingClientRect();
+  const ripple = document.createElement("span");
+  ripple.className = "btn-ripple";
+  ripple.style.left = `${event.clientX - rect.left}px`;
+  ripple.style.top = `${event.clientY - rect.top}px`;
+  btn.appendChild(ripple);
+  ripple.addEventListener("animationend", () => ripple.remove());
+});
+
+window.addEventListener("resize", resizeCanvas);
+
+loadState();
+syncInputs();
+updateIdentity();
+renderSplit();
+renderGoalPreview();
+renderGoals();
+renderBuyCheck(false);
+renderScanHistory();
+resizeCanvas();
+drawCanvas();
+startVibeCycle();
+checkBirthday();
+setTimeout(spawnVibeToast, 4000);
+
+    </script>
+  </body>
 </html>
