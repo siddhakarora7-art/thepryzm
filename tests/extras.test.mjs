@@ -112,3 +112,9 @@ test("a dare never starts on a day that is already lost", () => {
   assert.equal(x.startDay({ key: "log" }, spent, T, 20), T);
   assert.equal(x.dareState({ key: "hundred", start: plus(1) }, spent, T).status, "on");
 });
+
+test("an ordinary lunch or coffee is not a food order", () => {
+  const d = { key: "weak", weak: "food", start: T };
+  assert.equal(x.dareState(d, base({ entries: [e(T, "Lunch", 80), e(T, "Coffee", 60)] }), T).status, "on");
+  assert.equal(x.dareState(d, base({ entries: [e(T, "Swiggy", 240)] }), T).status, "lost");
+});

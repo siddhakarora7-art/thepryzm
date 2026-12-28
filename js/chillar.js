@@ -1,7 +1,9 @@
 // Chillar: a loud little flying coin. Ray judges; Chillar yells what to do next, flies there and points.
-import { $, calm, h } from "./dom.js";
+import { ask, leftLine, suggestions } from "./ask.js";
+import { calm, h } from "./dom.js";
 import { POKED, TOUR, onVerdict, react, tips } from "./chillar-says.js";
-import { dayKey } from "./money.js";
+import { inApp } from "./inapp.js";
+import { dayKey, rupees, saved } from "./money.js";
 import { play } from "./sound.js";
 import * as store from "./store.js";
 import { world } from "./world.js";
@@ -20,6 +22,7 @@ export function setChillar(mode) {
   say({ text: mode === "loud" ? "I’M BACK! Did you miss me?" : "Fine. I’ll whisper. Tap me if you need me.", loud: mode === "loud", mood: "happy" });
 }
 
+let app = {}; let asking = null;
 let box; let bubble; let view = null; let busy = false;
 let spoke = 0; let next; let tour = -1; let drowsy;
 const at = { x: 0, y: 0, vx: 0, vy: 0 };
@@ -106,8 +109,16 @@ function place() {
 
 /* ---------- talking ---------- */
 
+const phone = () => innerWidth <= 820;
 function seat() {
   const s = size(); const w = bubble.offsetWidth; const ht = bubble.offsetHeight;
+  if (asking && phone()) {
+    // Up at the top, clear of the keyboard, with him hanging underneath.
+    bubble.style.transform = "translate(12px, 66px)";
+    bubble.style.setProperty("--tail", `${Math.min(w - 30, Math.max(30, at.x + s / 2 - 12)).toFixed(0)}px`);
+    bubble.classList.remove("is-below");
+    return;
+  }
   const x = Math.min(innerWidth - w - 10, Math.max(10, at.x + s / 2 - w / 2));
   const above = at.y - ht - 14 > 60;
   const y = above ? at.y - ht - 12 : Math.min(innerHeight - ht - 10, at.y + s + 12);
@@ -118,6 +129,7 @@ function seat() {
 
 function hush() {
   clearTimeout(next);
+  if (asking) { asking.ears?.abort(); asking = null; }
   const b = bubble; bubble = null;
   if (b) { b.classList.add("is-gone"); setTimeout(() => b.remove(), 220); }
   box?.classList.remove("is-talking", "is-loud", "is-asleep");
@@ -153,6 +165,103 @@ function shushed() {
   remember();
 }
 
+/* ---------- being asked ---------- */
+
+const Ears = !inApp && (window.SpeechRecognition || window.webkitSpeechRecognition);
+
+export function openAsk(first) {
+  if (mem.mode === "off") return;
+  hush();
+  tour = -1;
+  box.classList.remove("is-asleep");
+  const me = { ears: null };
+  const line = h("p", { role: "status" });
+  const row = h("div", { class: "yell-row" });
+  const input = h("input", { type: "text", "aria-label": "Ask Chillar, or tell him what you spent", placeholder: "Ask, or “chai 20”", autocomplete: "off", autocapitalize: "off", enterkeyhint: "send", maxlength: 120 });
+  const chips = h("div", { class: "chips" });
+  const mic = Ears && h("button", { type: "button", class: "mic", "aria-label": "Speak to Chillar", onclick: () => (me.ears ? me.ears.stop() : listen()) });
+  if (mic) mic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
+  const form = h("form", { class: "ask-form", onsubmit: (e) => { e.preventDefault(); const v = input.value; input.value = ""; answer(v); } }, input, mic, h("button", { type: "submit", class: "btn btn--small btn--main" }, "Ask"));
+  const place2 = () => { if (asking !== me) return; if (phone()) { const b = bounds(); to.x = b.r; to.y = Math.min(b.b, 66 + bubble.offsetHeight + 12); target = null; pose(""); wakeUp(); } seat(); };
+
+  function speak(r, buttons) {
+    if (asking !== me) return;
+    const loud = Boolean(r.loud) && mem.mode === "loud";
+    line.textContent = r.text;
+    box.dataset.mood = r.mood || (loud ? "shout" : "");
+    box.classList.toggle("is-loud", loud);
+    bubble.classList.toggle("yell--loud", loud);
+    box.classList.add("is-talking");
+    clearTimeout(me.shut);
+    me.shut = setTimeout(() => box.classList.remove("is-talking", "is-loud"), Math.min(2600, 500 + r.text.length * 30));
+    play.chillar(r.text, loud);
+    row.replaceChildren(...(buttons || []).map(([label, fn], i) => h("button", { type: "button", class: `btn btn--small ${i ? "" : "btn--main"}`, onclick: fn }, label)));
+    chips.replaceChildren(...suggestions(store.state, dayKey()).slice(0, r.lost ? 4 : 3).map((t) => h("button", { type: "button", class: "chip", onclick: () => answer(t) }, t)));
+    place2();
+  }
+  const follow = (act) => (act ? [[act.label, () => { hush(); if (act.settings) app.settings(); else if (act.ray) app.ray(act.ray); else if (act.goal) app.goal(act.goal); else show(act); }]] : null);
+
+  function put(items) {
+    const before = store.state.entries.length;
+    const okay = items.map((x) => app.log(x)).some(Boolean);
+    if (!okay) { speak({ text: "Hmm. Say it like “chai 20”." }); return; }
+    if (document.querySelector("dialog[open]")) { hush(); return; } // A split opens its own card.
+    const fresh = store.state.entries.slice(before);
+    if (!fresh.length) return;
+    const e = fresh[0];
+    const said = fresh.length === 1 && react(e, store.state, dayKey());
+    const got = fresh.length > 1 ? `Got all ${fresh.length}. ${fresh.map((x) => `${x.name} ${rupees(x.amount)}`).join(", ")}.` : e.kind === "income" ? `${rupees(e.amount)} IN! ${e.name}.` : `Got it. ${e.name}, ${rupees(e.amount)}.`;
+    speak({ text: `${said ? said.text : got} ${leftLine(store.state, dayKey())}`.trim(), mood: said?.mood || "happy", loud: said?.loud });
+  }
+
+  function answer(text) {
+    const r = ask(text, store.state, clock());
+    const job = r.do;
+    if (r.maybe) { speak(r, [[r.maybe.yes || "We spent it", () => put([r.maybe.log])], ...(r.maybe.price ? [["Just thinking", () => answer(`can I afford ${r.maybe.price}?`)]] : []), [r.maybe.price ? "Neither" : "No", () => speak({ text: "Okay. I’ve saved nothing." })]]); return; }
+    if (!job) { speak(r, follow(r.act)); return; }
+    if (job.type === "quiet") { hush(); setChillar("quiet"); return; }
+    if (job.type === "tip") { const t = pickTip(true); speak(t || { text: "Nothing urgent. Enjoy it while it lasts." }, t && follow(t.act)); return; }
+    if (job.type === "log") { put(job.items); return; }
+    if (job.type === "undo") app.undo(job.id);
+    if (job.type === "edit") app.edit(job.id, job.amount);
+    if (job.type === "goal") {
+      speak(r, [["Do it", () => { app.save(job.id, job.amount); const g = store.state.goals.find((x) => x.id === job.id); speak({ text: `${rupees(job.amount)} in! ${g.name} is ${Math.min(100, Math.floor((saved(g) / g.target) * 100))}% there.`, mood: "happy", loud: true }); }], ["Not now", () => speak({ text: "Fine. It’ll wait. I won’t forget." })]]);
+      return;
+    }
+    speak({ ...r, text: `${r.text} ${leftLine(store.state, dayKey())}`.trim() });
+  }
+
+  function listen() {
+    if (!mem.ears) {
+      speak({ text: "I can listen! Your browser turns your voice into text, and may use Google or Apple to do it. Okay?" }, [["Okay, listen", () => { mem.ears = true; remember(); listen(); }], ["I’ll type", () => { speak({ text: "Typing it is." }); input.focus(); }]]);
+      return;
+    }
+    const ears = new Ears();
+    ears.lang = "en-IN"; ears.interimResults = true; ears.maxAlternatives = 1;
+    let heard = ""; let done = false;
+    ears.onresult = (e) => { heard = [...e.results].map((x) => x[0].transcript).join(" ").trim(); input.value = heard; if (e.results[e.results.length - 1].isFinal && !done) { done = true; input.value = ""; me.ears = null; answer(heard); } };
+    ears.onerror = (e) => { if (e.error === "aborted" || asking !== me) return; done = true; speak({ text: /not-allowed|service-not-allowed/.test(e.error) ? "I can’t hear you! Allow the microphone for this page, or just type." : e.error === "no-speech" ? "Nothing. Not a peep. Try again?" : "My ears aren’t working in this browser. Type it?", mood: "sad" }); };
+    ears.onend = () => { mic.classList.remove("is-on"); if (me.ears === ears) me.ears = null; if (asking === me) { box.dataset.pose = ""; if (!done && heard) { input.value = ""; answer(heard); } } };
+    me.ears = ears;
+    mic.classList.add("is-on");
+    line.textContent = "I’m listening…";
+    row.replaceChildren();
+    box.dataset.mood = "shock"; pose("left");
+    try { ears.start(); } catch { me.ears = null; mic.classList.remove("is-on"); }
+  }
+
+  bubble = h("div", { class: "yell yell--ask", role: "dialog", "aria-label": "Ask Chillar" }, line, row, form, chips, h("button", { type: "button", class: "x yell-x", "aria-label": "Close", onclick: () => { hush(); home(); } }, "×"));
+  document.body.append(bubble);
+  asking = me;
+  spoke = Date.now();
+  const t = first || pickTip(true);
+  if (t && !first) { mem.seen[t.id] = dayKey(); }
+  mem.shushed = 0; remember();
+  speak(t || { text: "Ask me anything about your money." }, t && follow(t.act));
+  if (matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
+  setTimeout(place2, 60);
+}
+
 // Take someone to the thing, and point at it.
 function show(act, after) {
   busy = true;
@@ -179,7 +288,7 @@ function show(act, after) {
 
 function guide(n) {
   tour = n;
-  if (n >= TOUR.length) { tour = -1; home(); setTimeout(() => say({ text: "That’s everything! Now go. SAVE SOMETHING!", loud: true, mood: "happy" }), 700); play.win(); world.rain(40); return; }
+  if (n >= TOUR.length) { tour = -1; home(); setTimeout(() => say({ text: "That’s it! Stuck? TAP ME and ask. Like “can I afford 500?”", loud: true, mood: "happy" }), 700); play.win(); world.rain(40); return; }
   const stop = TOUR[n];
   show(stop, () => setTimeout(() => { if (tour === n) say({ text: stop.text, stay: 1, buttons: [[n === TOUR.length - 1 ? "Done" : "Next", () => guide(n + 1)], ["Stop", () => { tour = -1; home(); }]] }); }, 520));
 }
@@ -193,10 +302,10 @@ function pickTip(any) {
   const fresh = list.filter((t) => mem.seen[t.id] !== day);
   return fresh[0] || (any ? list[Math.floor(Math.random() * Math.min(4, list.length))] : null);
 }
-function speakUp(any = false) {
+function speakUp() {
   if (away() || busy || bubble || grabbed || tour >= 0) return;
-  if (!any && (mem.mode !== "loud" || document.activeElement?.matches?.("input, select, textarea"))) return;
-  const t = pickTip(any);
+  if ((mem.mode !== "loud" || document.activeElement?.matches?.("input, select, textarea"))) return;
+  const t = pickTip(false);
   if (!t) return;
   mem.seen[t.id] = dayKey(); remember();
   say(t);
@@ -218,14 +327,15 @@ export function visit(name) {
   if (box.hidden || busy || tour >= 0) return;
   plans = setTimeout(() => {
     if (away()) { visit(view); return; }
-    if (!mem.met) { mem.met = true; remember(); say({ text: `OYE${store.state.profile?.name ? ` ${store.state.profile.name.toUpperCase()}` : ""}! I’m Chillar. Ray thinks. I YELL.`, loud: true, stay: 1, buttons: [["Show me around", () => guide(0)], ["Later", home]] }); return; }
+    if (!mem.met) { mem.met = true; mem.taught = true; remember(); say({ text: `OYE${store.state.profile?.name ? ` ${store.state.profile.name.toUpperCase()}` : ""}! I’m Chillar. Ray thinks. I YELL.`, loud: true, stay: 1, buttons: [["Show me around", () => guide(0)], ["Later", home]] }); return; }
+    if (!mem.taught) { mem.taught = true; remember(); say({ text: "NEW! You can ASK me things now. “Can I afford 500?” Anything!", loud: true, mood: "happy", buttons: [["Ask him", () => openAsk({ text: "Go on then. Ask me anything about your money.", mood: "happy" })], ["Later", home]] }); return; }
     // Not on every page change: he waits his turn unless something is urgent.
     const t = pickTip(false);
     if (t && (t.loud || Date.now() - spoke > 45000)) speakUp();
   }, mem.met ? 2200 : 1600);
 }
 
-const chime = (r) => { if (r && box && !box.hidden && mem.mode === "loud" && tour < 0) setTimeout(() => { if (!away()) say(r); }, 650); };
+const chime = (r) => { if (r && box && !box.hidden && mem.mode === "loud" && tour < 0 && !asking) setTimeout(() => { if (!away() && !asking) say(r); }, 650); };
 export const onLogged = (e) => chime(react(e, store.state, dayKey()));
 export const onAnswer = (v) => { if (box && !box.hidden) setTimeout(() => chime(onVerdict(v)), 1300); };
 
@@ -252,8 +362,9 @@ function rest() {
   }, 22000);
 }
 
-export function startChillar(first) {
-  box = h("button", { type: "button", class: "chillar", "aria-label": "Chillar, your guide. Tap for what to do next", hidden: true }, h("span", { class: "c-float" }, draw(), h("i", { class: "c-zzz", "aria-hidden": "true" }, "z")));
+export function startChillar(first, jobs = {}) {
+  app = jobs;
+  box = h("button", { type: "button", class: "chillar", "aria-label": "Chillar. Tap to ask him anything or log a spend", hidden: true }, h("span", { class: "c-float" }, draw(), h("i", { class: "c-zzz", "aria-hidden": "true" }, "z")));
   document.body.append(box);
   let start = null; let trail = [];
   box.addEventListener("pointerdown", (e) => { start = { x: e.clientX, y: e.clientY, ox: e.clientX - at.x, oy: e.clientY - at.y, t: performance.now() }; box.setPointerCapture(e.pointerId); });
@@ -287,12 +398,13 @@ export function startChillar(first) {
   box.addEventListener("click", () => {
     if (performance.now() - dragged < 250) return;
     if (tour >= 0) return;
-    if (bubble) { hush(); say({ text: POKED[Math.floor(Math.random() * POKED.length)], mood: "happy" }); return; }
-    speakUp(true);
+    if (asking) { hush(); home(); return; }
+    openAsk(Math.random() < 0.12 && mem.poked !== dayKey() ? (mem.poked = dayKey(), { text: POKED[Math.floor(Math.random() * POKED.length)], mood: "happy" }) : null);
   });
-  addEventListener("resize", () => { if (!box.hidden && !target) home(); });
+  addEventListener("resize", () => { if (!box.hidden && !target && !asking) home(); });
   let scrolling;
-  addEventListener("scroll", () => { if (box.hidden || tour >= 0) return; if (target) { target = null; } clearTimeout(scrolling); scrolling = setTimeout(() => { if (!target && !bubble) home(); }, 500); }, { passive: true });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && asking) { hush(); home(); box.focus({ preventScroll: true }); } });
+  addEventListener("scroll", () => { if (box.hidden || tour >= 0 || asking) return; if (target) { target = null; } clearTimeout(scrolling); scrolling = setTimeout(() => { if (!target && !bubble) home(); }, 500); }, { passive: true });
   document.addEventListener("focusin", (e) => { if (e.target.matches("main input, main select") && !box.hidden && tour < 0 && innerWidth <= 820 && !target) tuck(); });
   document.addEventListener("focusout", (e) => { if (e.target.matches("main input, main select") && !box.hidden && tour < 0) setTimeout(() => { if (!document.activeElement?.matches?.("main input, main select") && !target) home(); }, 250); });
   addEventListener("pointermove", (e) => {

@@ -1,6 +1,7 @@
 // What Chillar is allowed to yell about. Everything he says is worked out from the person's own numbers.
+import { heavyDay, pace, spike, upTo, when } from "./ask.js";
 import { DARES, dareState, habits, owed, wrap } from "./extras.js";
-import { bare, daily, daysBetween, rupees, saved, weakHit } from "./money.js";
+import { addDays, bare, daily, daysBetween, rupees, saved, weakHit } from "./money.js";
 
 const spends = (s, day) => s.entries.filter((e) => e.kind === "spend" && e.day === day);
 const dayOf = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -26,6 +27,13 @@ export function tips(s, view, { today, hour, now }) {
   if (d.cycle.start === today) tip("payday", "IT’S PAYDAY! Bills first, goals second, THEN chai.", { loud: true });
   if (ready) tip(`wait:${ready.id}`, `TIME’S UP! Still want the ${bare(ready.item)}?`, { loud: true, act: { label: "Decide", view: "today", find: ".prompts" } });
   if (d.leftToday < 0) tip("over", d.leftCycle > 0 ? `STOP! We’re ${rupees(-d.leftToday)} over today. Tomorrow’s only ${rupees(d.tomorrow ?? 0)} now.` : "STOP! The month’s money is gone. Nobody move.", { loud: true });
+  const run = pace(s, today);
+  if (run?.broke && d.leftCycle > 0) tip("pace", `At this speed we’re broke by ${when(run.broke)}. Payday’s ${when(run.payday)}. Under ${rupees(run.safe)} a day and we’re FINE.`, { loud: true, act: { label: "Where can I cut?", view: "goals", find: "#whatIf" } });
+  const yesterday = addDays(today, -1);
+  if (hour < 12 && !logged && yesterday >= d.cycle.start && s.entries.some((e) => e.day === yesterday)) {
+    const y = daily(upTo(s, yesterday), yesterday).leftToday;
+    tip("brief", `Morning! ${rupees(d.forToday)} for today. Yesterday we came in ${rupees(Math.abs(y))} ${y >= 0 ? "under. MORE of that." : "over. Let’s not talk about it."}`, { mood: y >= 0 ? "happy" : "sad" });
+  }
   if (dare) {
     const r = dareState(dare, s, today);
     const n = r.days.findIndex((x) => x.is === "now") + 1;
@@ -36,6 +44,10 @@ export function tips(s, view, { today, hour, now }) {
   if (d.daysLeft <= 3 && d.leftCycle > 0 && d.cycle.start !== today) tip("nearly", `${d.daysLeft === 1 ? "Payday’s TOMORROW" : `${d.daysLeft} days to payday`} and ${rupees(d.leftCycle)} left. We can DO this.`);
   if (debts.length) { const o = debts[0]; tip(`owed:${o.split.id}`, `${o.person.name} STILL has your ${rupees(o.person.share)}. Want to give them a poke?`, { act: { label: "Poke them", view: "today", find: ".owed" } }); }
   if (near) tip(`near:${near.id}`, `${near.name} is ${Math.floor((saved(near) / near.target) * 100)}% there. SO CLOSE!`, { act: { label: "Look!", view: "goals", find: `[data-id="${near.id}"]` } });
+  const jump = spike(s, today);
+  if (jump) tip(`spike:${jump.cat}`, `${jump.cat} is at ${rupees(jump.now)}. This time last month? ${rupees(jump.was)}. What HAPPENED?`, { mood: "shock", act: { label: "Show me", view: "month", find: "#monthChart" } });
+  const heavy = heavyDay(s, today);
+  if (heavy) tip("heavy", `${heavy.name}s cost you about ${rupees(heavy.each)}. EVERY ${heavy.name}. I’ve been watching.`, { mood: "smug" });
   if (!s.goals.length) tip("goal", "What are we even saving FOR? Give me a dream!", { act: { label: "Add a goal", view: "goals", find: "#goalsTop .blank", focus: true } });
   if (wrap(s, d.cycle)) tip("month", "Your month’s ready. Ray has opinions. I’ve seen them. Yikes.", { act: { label: "Play it", view: "month", find: "#monthTop .btn--main" } });
   if (!dare) tip("dare", "You look bored. Take a dare. I DARE you to take a dare.", { act: { label: "Show me", view: "today", find: ".dare" } });

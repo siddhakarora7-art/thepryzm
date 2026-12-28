@@ -329,7 +329,7 @@ export const lifeOf = (key) => (Object.hasOwn(LIVES, key ?? "") ? LIVES[key] : L
 
 // "say" completes the sentence "You said ... get you".
 export const WEAK = {
-  food: { label: "Ordering food", say: "food orders", words: "zomato swiggy pizza burger biryani momos dinner lunch snacks dessert icecream coffee", eg: ["biryani", 349] },
+  food: { label: "Ordering food", say: "food orders", words: "zomato swiggy pizza burger biryani momos dominos kfc mcdonalds mcd takeaway delivery eatclub", eg: ["biryani", 349] },
   clothes: { label: "Clothes and shoes", say: "clothes and shoes", words: "clothes shirt tshirt shoes shoe sneakers jeans kurta hoodie dress jacket bag watch cap saree lehenga jersey jordans heels", eg: ["sneakers", 3499] },
   gadgets: { label: "Gadgets", say: "gadgets", words: "phone iphone laptop macbook tablet ipad headphones earphones earbuds airpods smartwatch speaker keyboard mouse camera monitor charger powerbank drone", eg: ["headphones", 1899] },
   beauty: { label: "Skincare and makeup", say: "skincare and makeup", words: "serum sunscreen lipstick makeup skincare perfume moisturiser moisturizer kajal foundation nykaa facewash", eg: ["a serum", 699] },

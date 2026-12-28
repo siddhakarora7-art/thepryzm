@@ -872,7 +872,7 @@ function openSettings() {
   }
 
   const loudness = h("select", { "aria-label": "How loud Chillar is", onchange: () => { const m2 = loudness.value; close(); setChillar(m2); } }, [["loud", "Yells when something’s worth yelling about"], ["quiet", "Only speaks when tapped"], ["off", "Gone (rude)"]].map(([v, t]) => h("option", { value: v, selected: v === chillarMode() }, t)));
-  kids.push(h("h3", {}, "Chillar"), h("p", {}, "The loud flying coin."), h("div", { class: "fields" }, h("div", { class: "field" }, loudness)), h("div", { class: "row" }, btn("Give me the tour", () => { close(); startTour(); }, "btn--small")));
+  kids.push(h("h3", {}, "Chillar"), h("p", {}, "The loud flying coin. Tap him to ask about your money or log a spend from any page."), h("div", { class: "fields" }, h("div", { class: "field" }, loudness)), h("div", { class: "row" }, btn("Give me the tour", () => { close(); startTour(); }, "btn--small")));
 
   const file = h("input", { type: "file", accept: "application/json,.json", class: "sr", tabindex: -1, "aria-hidden": "true", onchange: async () => {
     try {
@@ -1022,7 +1022,15 @@ $("#settings").addEventListener("click", (e) => { if (e.target === e.currentTarg
 addEventListener("hashchange", route);
 route();
 document.documentElement.classList.add("ready");
-startChillar(view);
+startChillar(view, {
+  log: logText,
+  settings: () => openSettings(),
+  undo: (id) => act("Removed", (s) => { s.entries = s.entries.filter((e) => e.id !== id); }),
+  edit: (id, amount) => act("Changed", (s) => { s.entries.find((e) => e.id === id).amount = amount; }),
+  save: (id, amount) => { cheer(id, amount); act(`${rupees(amount)} added`, (s) => addTo(s, id, amount)); },
+  ray: ({ item, price }) => { Object.assign(check, { step: "price", item, price, q: 0, answers: {}, result: null }); showPrice(); location.hash = "check"; },
+  goal: ({ name, target }) => { goalDraft = { name, target }; addingGoal = true; $("#goalsTop").replaceChildren(); if (view === "goals") renderGoals(); else location.hash = "goals"; },
+});
 if (S().profile && !S().profile.skipped && ["today", "check", "goals", "month"].includes(view)) sayHello(you(), rayOnScreen);
 document.fonts.ready.then(() => document.querySelectorAll(".blank").forEach(grow));
 

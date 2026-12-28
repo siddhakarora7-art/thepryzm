@@ -488,6 +488,20 @@ html:not(.has-world) .tale { background: var(--ground); }
 .yell--loud { background: #FFD84D; }
 .yell--loud::after { background: #FFD84D; }
 .yell--loud p { font-size: 1.3rem; font-weight: 800; line-height: 1.12; letter-spacing: -.01em; }
+.yell--ask { width: min(410px, 100vw - 24px); max-width: none; padding-right: 18px; }
+.yell--ask > p { padding-right: 24px; min-height: 1.3em; }
+.yell--ask .yell-row { margin-right: 0; }
+.yell--ask .yell-row:empty { display: none; }
+.ask-form { display: flex; gap: 7px; margin-top: 12px; }
+.ask-form input { flex: 1; min-width: 0; min-height: 46px; padding: 5px 13px 2px; border: 2px solid var(--ink); border-radius: 9px; background: #fff; color: var(--ink); font-size: 1.0625rem; font-weight: 600; }
+.ask-form input::placeholder { color: var(--ink-soft); opacity: 1; font-weight: 500; }
+.yell--ask .chips { margin-top: 9px; gap: 6px; }
+.yell--ask .chip { min-height: 38px; padding: 5px 11px 3px; font-size: 1rem; }
+.yell--loud .chip { background: rgb(255 255 255 / .6); }
+.mic { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 2px solid var(--ink); border-radius: 9px; background: #fff; }
+.mic svg { width: 24px; height: 24px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; }
+.mic.is-on { background: var(--pink); animation: ringing-pink 1.1s ease-in-out infinite; }
+@keyframes ringing-pink { 50% { box-shadow: 0 0 0 7px rgb(245 141 189 / .4); } }
 .yell-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; margin-right: -22px; }
 .yell .yell-x { position: absolute; right: 2px; top: 2px; color: inherit; }
 .yell.is-gone { opacity: 0; transition: opacity .2s; }
