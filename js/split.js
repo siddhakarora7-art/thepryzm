@@ -96,7 +96,7 @@ export function owedList(act) {
       if (split.day < c.start || (o && o.day >= c.start && split.at < o.at)) s.entries.push({ id: store.uid(), kind: "income", name: `${p.name} paid back`, amount: p.share, cat: "other", day: today(), at: Date.now() });
     });
   };
-  return h("div", {}, h("h2", {}, `${rupees(list.reduce((t, o) => t + o.person.share, 0))} is with friends`),
+  return h("div", { class: "owed" }, h("h2", {}, `${rupees(list.reduce((t, o) => t + o.person.share, 0))} is with friends`),
     h("ul", { class: "lines lines--wait" }, list.map(({ split: x, person: p }) => h("li", {}, h("span", { class: "what" }, p.name, h("small", {}, `${x.name}, ${dateWords(x.day)}`)), h("span", { class: "sum" }, rupees(p.share)),
       btn("Ask", () => collect(x.id), "btn--small"), btn("Paid", () => paid(x, p), "btn--small btn--main")))));
 }

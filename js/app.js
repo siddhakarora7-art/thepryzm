@@ -1,5 +1,6 @@
 import { openAccount, statusLine } from "./account.js";
 import { account, hasCloud, onCloud, resume } from "./cloud.js";
+import { chillarMode, onAnswer, onLogged, setChillar, startChillar, startTour, visit } from "./chillar.js";
 import { $, h, calm, countTo, kinetic } from "./dom.js";
 import { daresPanel, judgeDare, onDare } from "./dares.js";
 import { decodeOwe, wrap } from "./extras.js";
@@ -209,6 +210,7 @@ function showVerdict() {
   checkFan.pose("open");
   play.boom();
   play.chord(r.verdict);
+  onAnswer(r.verdict);
   quake();
   const here = middleOf(checkFan.ray) || { x: 0, y: 0 };
   if (r.verdict === "buy") world.rain(34); else if (r.verdict === "wait") world.drift(10); else world.gather(here, 80);
@@ -507,7 +509,7 @@ function buildToday(top) {
     h("form", { class: "quick", onsubmit: (e) => { e.preventDefault(); if (logText(input.value)) input.value = ""; else wrong(input); } }, input, h("button", { class: "btn btn--main", type: "submit" }, "Add")),
     h("div", { class: "chips", id: "recent" }),
     h("p", { style: "margin-top:12px" }, "Got money? Type “+500 papa”. With friends? “pizza 840 with Rahul, Aman”."),
-    h("div", { class: "row", style: "margin-top:14px" }, btn("Split a bill", () => openSplit(act), "btn--small"))));
+    h("div", { class: "row", style: "margin-top:14px" }, h("button", { type: "button", class: "btn btn--small", id: "splitBill", onclick: () => openSplit(act) }, "Split a bill"))));
 }
 
 function logText(text) {
@@ -523,6 +525,7 @@ function logText(text) {
   navigator.vibrate?.(12);
   if (p.kind === "income") { play.coin(3); world.rain(16); }
   act(p.kind === "income" ? `${rupees(p.amount)} added to your month` : `${p.name}, ${rupees(p.amount)}${p.offset ? ", yesterday" : ""}`, (s) => { s.entries.push(e); });
+  onLogged(e);
   return true;
 }
 
@@ -868,6 +871,9 @@ function openSettings() {
     kids.push(h("h3", {}, "Your month"), h("p", {}, "Not set up yet."), h("div", { class: "row" }, h("a", { class: "btn btn--small btn--main", href: "#today", onclick: close }, "Set up my month")));
   }
 
+  const loudness = h("select", { "aria-label": "How loud Chillar is", onchange: () => { const m2 = loudness.value; close(); setChillar(m2); } }, [["loud", "Yells when something’s worth yelling about"], ["quiet", "Only speaks when tapped"], ["off", "Gone (rude)"]].map(([v, t]) => h("option", { value: v, selected: v === chillarMode() }, t)));
+  kids.push(h("h3", {}, "Chillar"), h("p", {}, "The loud flying coin."), h("div", { class: "fields" }, h("div", { class: "field" }, loudness)), h("div", { class: "row" }, btn("Give me the tour", () => { close(); startTour(); }, "btn--small")));
+
   const file = h("input", { type: "file", accept: "application/json,.json", class: "sr", tabindex: -1, "aria-hidden": "true", onchange: async () => {
     try {
       const raw = JSON.parse(await file.files[0].text());
@@ -957,6 +963,11 @@ function route() {
   if (name === "ask") renderAsk(code);
   if (name === "owe") renderOwe(code);
   render(moved);
+  if (moved) {
+    // Fields can't be measured while their page is hidden, so size them now that it shows.
+    document.querySelectorAll(`#view-${name} .blank`).forEach(grow);
+    visit(name);
+  }
 }
 
 const rayOnScreen = () => [...document.querySelectorAll(".fan .ray")].find((r) => r.getBoundingClientRect().width);
@@ -1011,6 +1022,7 @@ $("#settings").addEventListener("click", (e) => { if (e.target === e.currentTarg
 addEventListener("hashchange", route);
 route();
 document.documentElement.classList.add("ready");
+startChillar(view);
 if (S().profile && !S().profile.skipped && ["today", "check", "goals", "month"].includes(view)) sayHello(you(), rayOnScreen);
 document.fonts.ready.then(() => document.querySelectorAll(".blank").forEach(grow));
 

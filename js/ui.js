@@ -39,8 +39,9 @@ export function grow(input) {
   if (!input.isConnected) return;
   ruler.textContent = input.selectedOptions?.[0]?.text || input.value || input.placeholder || "0";
   input.parentElement.append(ruler);
-  input.style.width = `calc(${Math.ceil(ruler.getBoundingClientRect().width)}px + .26em)`;
+  const w = ruler.getBoundingClientRect().width;
   ruler.remove();
+  if (w) input.style.width = `calc(${Math.ceil(w)}px + .26em)`;
 }
 
 export function blank({ label, value = "", placeholder = "", money = false, max = 40, oninput }) {

@@ -98,6 +98,8 @@ export const play = {
   win: guard(() => { [0, 2, 4, 5, 7, 9, 10, 12].forEach((k, i) => bell(SCALE[k], i * 0.085, 0.11, 1.5)); play.boom(0.35); }),
   spark: guard((i = 0) => { bell(SCALE[5 + (i % 8)], 0, 0.05, 0.9); }),
   sad: guard(() => { tone(392, { len: 0.32, vol: 0.09, to: 330, type: "triangle" }); tone(311, { at: 0.2, len: 0.6, vol: 0.09, to: 233, type: "triangle" }); }),
+  // Chillar's voice: higher, faster, and louder when he yells.
+  chillar: guard((text = "oye", loud = false) => { const n = Math.min(14, Math.max(2, Math.round(text.length / 4))); for (let i = 0; i < n; i += 1) { const up = loud ? 1.22 : 1; const f = (820 + Math.random() * 520) * up; tone(f, { at: i * 0.068, len: 0.062, vol: loud ? 0.1 : 0.055, type: "square", to: f * (0.78 + Math.random() * 0.5), wet: 0.1 }); if (loud) tone(f * 1.5, { at: i * 0.068, len: 0.04, vol: 0.035, type: "triangle", wet: 0 }); } if (loud) play.coin(1); }),
   // Ray's voice: one small hoot per syllable or so.
   ray: guard((text = "hi") => { const n = Math.min(9, Math.max(2, Math.round(text.length / 5))); for (let i = 0; i < n; i += 1) { const f = 430 + Math.random() * 260 + (i === n - 1 && /[?!]/.test(text) ? 190 : 0); tone(f, { at: i * 0.092, len: 0.085, vol: 0.075, type: "triangle", to: f * (0.86 + Math.random() * 0.34), wet: 0.12 }); tone(f * 2, { at: i * 0.092, len: 0.05, vol: 0.02, type: "square", wet: 0 }); } }),
 };
