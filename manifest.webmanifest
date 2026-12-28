@@ -1,0 +1,16 @@
+{
+  "name": "Pryzm: should I buy this?",
+  "short_name": "Pryzm",
+  "description": "See prices as real notes, know what you can spend today, and save for what you want.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFB52E",
+  "theme_color": "#FFB52E",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

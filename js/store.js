@@ -1,0 +1,92 @@
+// Everything a person enters lives in this browser and nowhere else.
+import { CATS, dayKey, fromOldState } from "./money.js";
+
+const KEY = "pryzm.v2";
+const OLD_KEY = "pryzmUserStateV1";
+const empty = () => ({ v: 2, plan: null, hint: { income: 0 }, entries: [], goals: [], decisions: [], quiet: [] });
+
+const listeners = new Set();
+export const onChange = (fn) => listeners.add(fn);
+export let saveFailed = false;
+
+const read = (key) => {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+};
+
+// Only take fields of the shape we expect, so a damaged backup can't break the app.
+export function clean(raw) {
+  const s = empty();
+  if (!raw || typeof raw !== "object") return s;
+  const list = (x) => (Array.isArray(x) ? x.filter((y) => y && typeof y === "object") : []);
+  const num = (x) => (Number.isFinite(Number(x)) ? Math.round(Number(x)) : 0);
+  const text = (x, n = 60) => String(x ?? "").slice(0, n);
+  const name = (x, n) => text(x, n).trim() || "Something";
+  const day = (x) => (/^\d{4}-\d{2}-\d{2}$/.test(x) ? x : dayKey());
+  s.hint.income = Math.max(0, num(raw.hint?.income));
+  if (raw.plan && num(raw.plan.income) > 0) {
+    const o = raw.plan.opening;
+    s.plan = {
+      income: num(raw.plan.income),
+      payday: Math.min(31, Math.max(1, num(raw.plan.payday) || 1)),
+      bills: list(raw.plan.bills).map((b) => ({ name: name(b.name, 40), amount: Math.max(0, num(b.amount)) })).filter((b) => b.amount),
+      opening: o && Number.isFinite(o.at) ? { day: day(o.day), at: o.at, amount: Math.max(0, num(o.amount)) } : null,
+    };
+  }
+  s.entries = list(raw.entries).map((e) => ({ id: text(e.id), kind: e.kind === "income" ? "income" : "spend", name: name(e.name, 80), amount: Math.max(0, num(e.amount)), cat: Object.hasOwn(CATS, e.cat) ? e.cat : "other", day: day(e.day), at: num(e.at) }));
+  s.goals = list(raw.goals).map((g) => ({
+    id: text(g.id), name: name(g.name, 40), target: Math.max(1, num(g.target)), monthly: Math.max(0, num(g.monthly)), created: day(g.created),
+    deposits: list(g.deposits).map((d) => ({ amount: num(d.amount), day: day(d.day), at: num(d.at), ...(d.already === true ? { already: true } : {}) })),
+  }));
+  s.decisions = list(raw.decisions).filter((d) => ["waiting", "skipped", "bought"].includes(d.status)).map((d) => ({
+    id: text(d.id), item: name(d.item, 40), price: Math.max(0, num(d.price)), status: d.status, verdict: text(d.verdict, 8), at: num(d.at), until: num(d.until), decided: num(d.decided),
+    worth: typeof d.worth === "boolean" ? d.worth : null, answers: d.answers && typeof d.answers === "object" ? { use: text(d.answers.use, 8), have: text(d.answers.have, 8), since: text(d.answers.since, 8), why: text(d.answers.why, 8) } : {},
+  }));
+  s.quiet = (Array.isArray(raw.quiet) ? raw.quiet : []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  return s;
+}
+
+export let state = (() => {
+  const mine = read(KEY);
+  if (mine) return clean(mine);
+  const old = fromOldState(read(OLD_KEY), dayKey());
+  return old ? clean(old) : empty();
+})();
+
+export function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+    saveFailed = false;
+  } catch {
+    saveFailed = true;
+  }
+  listeners.forEach((fn) => fn());
+}
+
+export function change(fn) {
+  fn(state);
+  save();
+}
+
+export function replaceAll(raw) {
+  state = clean(raw);
+  save();
+}
+
+export function erase() {
+  state = empty();
+  try {
+    localStorage.removeItem(OLD_KEY);
+    localStorage.removeItem("moneyCoachStateV2");
+  } catch { /* private mode: nothing was stored */ }
+  save();
+}
+
+export const snapshot = () => JSON.parse(JSON.stringify(state));
+export const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+// Two tabs open at once should agree.
+addEventListener("storage", (e) => {
+  if (e.key !== KEY) return;
+  state = clean(read(KEY));
+  listeners.forEach((fn) => fn());
+});
