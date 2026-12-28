@@ -1,9 +1,10 @@
 // Everything a person enters lives in this browser and nowhere else.
-import { CATS, dayKey, fromOldState } from "./money.js";
+import { CATS, LIVES, WEAK, dayKey, fromOldState } from "./money.js";
+import { COLORS, WEAR } from "./ray.js";
 
 const KEY = "pryzm.v2";
 const OLD_KEY = "pryzmUserStateV1";
-const empty = () => ({ v: 2, plan: null, hint: { income: 0 }, entries: [], goals: [], decisions: [], quiet: [] });
+const empty = () => ({ v: 2, plan: null, profile: null, hint: { income: 0, name: "", ray: "" }, entries: [], goals: [], decisions: [], quiet: [] });
 
 const listeners = new Set();
 export const onChange = (fn) => listeners.add(fn);
@@ -22,7 +23,17 @@ export function clean(raw) {
   const text = (x, n = 60) => String(x ?? "").slice(0, n);
   const name = (x, n) => text(x, n).trim() || "Something";
   const day = (x) => (/^\d{4}-\d{2}-\d{2}$/.test(x) ? x : dayKey());
-  s.hint.income = Math.max(0, num(raw.hint?.income));
+  s.hint = { income: Math.max(0, num(raw.hint?.income)), name: text(raw.hint?.name, 20), ray: text(raw.hint?.ray, 16) };
+  if (raw.profile && typeof raw.profile === "object") {
+    const p = raw.profile;
+    s.profile = {
+      name: text(p.name, 20).trim(),
+      life: Object.hasOwn(LIVES, p.life) ? p.life : null,
+      weak: (Array.isArray(p.weak) ? p.weak : []).filter((k) => typeof k === "string" && Object.hasOwn(WEAK, k)),
+      ray: { name: text(p.ray?.name, 16).trim() || "Ray", color: Object.hasOwn(COLORS, p.ray?.color) ? p.ray.color : "white", wear: Object.hasOwn(WEAR, p.ray?.wear) ? p.ray.wear : "none" },
+      skipped: p.skipped === true,
+    };
+  }
   if (raw.plan && num(raw.plan.income) > 0) {
     const o = raw.plan.opening;
     s.plan = {

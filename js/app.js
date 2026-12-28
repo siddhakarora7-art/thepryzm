@@ -1,33 +1,25 @@
 import { $, h, calm, countTo } from "./dom.js";
-import { Fan, NOTE_LOOK, drawRay, engraving, pocketWords, printRosette } from "./fan.js";
+import { Fan, NOTE_LOOK, engraving, pocketWords, printRosette } from "./fan.js";
+import { skipHello, startHello } from "./hello.js";
+import { playAgain, sayHello } from "./opening.js";
+import { drawRay, dressRay } from "./ray.js";
 import * as m from "./money.js";
 import * as store from "./store.js";
 import { drawMonth } from "./prism.js";
+import { blank, billRows, btn, cap, dateWords, dayPicker, digits, ground, grow, main, money, ordinal, plural, quiet, wrong } from "./ui.js";
 import { keptStory, monthStory, saveFile, share } from "./story.js";
 
 const { rupees } = m;
 const SITE = "https://www.thepryzm.in/";
-const root = document.documentElement;
 const today = () => m.dayKey();
 const S = () => store.state;
-
-/* ---------- words ---------- */
-
-const dateWords = (key) => {
-  const d = m.toDate(key);
-  const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString("en-IN", { day: "numeric", month: "long", ...(sameYear ? {} : { year: "numeric" }) }).replace(/ /g, "\u00a0");
-};
-const plural = (n, w) => `${n.toLocaleString("en-IN")} ${w}${n === 1 ? "" : "s"}`;
-const ordinal = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"}`;
-const digits = (v) => Math.min(1e8, Number(String(v).replace(/[^\d]/g, "")) || 0);
 const agoDays = (at) => Math.max(0, m.daysBetween(m.dayKey(new Date(at)), today()));
 
-/* ---------- small pieces ---------- */
+const you = () => S().profile?.name || "";
+const ray = () => S().profile?.ray.name || "Ray";
+const toYou = (line) => (you() ? line.replace(/([.!?])$/, `, ${you()}$1`) : line);
 
-const btn = (label, onclick, cls = "") => h("button", { type: "button", class: `btn ${cls}`, onclick }, label);
-const main = (label, onclick) => btn(label, onclick, "btn--main");
-const quiet = (label, onclick) => h("button", { type: "button", class: "quiet", onclick }, label);
+/* ---------- small pieces ---------- */
 
 function toast(text, undo) {
   const el = h("div", { class: "toast" }, h("span", {}, text));
@@ -45,89 +37,10 @@ function act(text, fn) {
   else if (text) toast(text, () => store.replaceAll(before));
 }
 
-const ruler = h("span", { class: "ruler", "aria-hidden": "true" });
-function grow(input) {
-  if (!input.isConnected) return;
-  ruler.textContent = input.selectedOptions?.[0]?.text || input.value || input.placeholder || "0";
-  input.parentElement.append(ruler);
-  input.style.width = `calc(${Math.ceil(ruler.getBoundingClientRect().width)}px + .26em)`;
-  ruler.remove();
-}
-
-function blank({ label, value = "", placeholder = "", money = false, max = 40, oninput }) {
-  const input = h("input", { class: "blank", type: "text", "aria-label": label, placeholder, maxlength: money ? 11 : max, inputmode: money ? "numeric" : null, autocomplete: "off", autocapitalize: "off", spellcheck: "false", enterkeyhint: "go" });
-  input.value = money && value ? Number(value).toLocaleString("en-IN") : value;
-  input.addEventListener("input", () => {
-    if (money) {
-      const n = digits(input.value);
-      input.value = n ? n.toLocaleString("en-IN") : "";
-    }
-    grow(input);
-    oninput?.();
-  });
-  input.addEventListener("focus", () => setTimeout(() => input.select(), 0));
-  requestAnimationFrame(() => grow(input));
-  return input;
-}
-
-function wrong(input) {
-  input.classList.remove("is-wrong");
-  void input.offsetWidth;
-  input.classList.add("is-wrong");
-  input.focus();
-}
-
-const money = (input) => h("span", { class: "keep" }, "₹", input);
-
-function dayPicker(value, label) {
-  const sel = h("select", { class: "blank", "aria-label": label }, Array.from({ length: 31 }, (_, i) => h("option", { value: i + 1 }, ordinal(i + 1))));
-  sel.value = String(value);
-  sel.addEventListener("change", () => grow(sel));
-  requestAnimationFrame(() => grow(sel));
-  return sel;
-}
-
-function billRows(list, bills) {
-  const add = (b = { name: "", amount: "" }, focus = false) => {
-    const row = h("li", {},
-      h("input", { "aria-label": "Bill name", placeholder: "Rent", maxlength: 40, value: b.name }),
-      h("input", { "aria-label": "Bill amount in rupees", placeholder: "₹", inputmode: "numeric", value: b.amount || "" }),
-      h("button", { type: "button", class: "x", "aria-label": "Remove this bill", onclick: () => row.remove() }, "×"));
-    list.append(row);
-    if (focus) row.querySelector("input").focus();
-  };
-  bills.forEach((b) => add(b));
-  return {
-    add,
-    read: () => [...list.children].map((r) => {
-      const [n, a] = r.querySelectorAll("input");
-      return { name: n.value.trim() || "Bill", amount: digits(a.value) };
-    }).filter((b) => b.amount),
-  };
-}
-
-/* ---------- ground colour ---------- */
-
-const GROUNDS = { marigold: "#FFB52E", aqua: "#74D3E2", lavender: "#C0B3EF", pink: "#F58DBD", ink: "#0C3B33", paper: "#DCE9E4" };
-function ground(name, from) {
-  if (root.dataset.ground === name) return;
-  $('meta[name="theme-color"]').content = GROUNDS[name];
-  const flood = $("#flood");
-  if (!from || calm() || !flood.animate) { root.dataset.ground = name; return; }
-  const r = from.getBoundingClientRect();
-  const at = `${Math.round(r.left + r.width / 2)}px ${Math.round(r.top + r.height / 2)}px`;
-  flood.style.background = GROUNDS[name];
-  flood.animate([{ clipPath: `circle(0 at ${at})` }, { clipPath: `circle(150vmax at ${at})` }], { duration: 750, easing: "cubic-bezier(.5,0,.2,1)" }).onfinish = () => {
-    root.classList.add("no-fade");
-    root.dataset.ground = name;
-    requestAnimationFrame(() => root.classList.remove("no-fade"));
-  };
-}
-
 /* ---------- check: should I buy it? ---------- */
 
-const EXAMPLE = { item: "headphones", price: 1899 };
-const check = { step: "price", ...EXAMPLE, q: 0, answers: {}, result: null, id: null };
+const example = () => m.exampleFor(S().profile?.weak);
+const check = { step: "price", ...example(), q: 0, answers: {}, result: null, id: null };
 let checkFan;
 
 function swap(box, ...kids) {
@@ -256,7 +169,7 @@ function showVerdict() {
   check.step = "verdict";
   setStage("small");
   const { income, available, daysToMoney } = moneyContext();
-  const r = m.judge({ price: check.price, answers: check.answers, income, available, daysToMoney, decisions: S().decisions });
+  const r = m.judge({ price: check.price, answers: check.answers, income, available, daysToMoney, decisions: S().decisions, weak: m.weakHit(S().profile?.weak, check.item, check.answers.why) });
   check.result = r;
   checkFan.mood(r.verdict);
   ground({ buy: "aqua", wait: "marigold", skip: "pink" }[r.verdict], checkFan.ray);
@@ -282,7 +195,7 @@ function showVerdict() {
   const order = { buy: ["buy", "wait", "skip"], wait: ["wait", "skip", "buy"], skip: ["skip", "wait", "buy"] }[r.verdict];
   const about = facts(check.price);
   swap($("#checkStep"),
-    h("h1", { class: "huge" }, title),
+    h("h1", { class: "huge" }, toYou(title)),
     h("p", { class: "lead" }, why),
     about.length > 0 && h("ul", { class: "facts" }, about.map((f) => h("li", {}, f))),
     h("div", { class: "row" }, big ? [saveUp, order.map((k) => buttons[k](btn))] : [buttons[order[0]](main), saveUp, order.slice(1).map((k) => buttons[k](btn))]),
@@ -321,7 +234,7 @@ function showKept(d) {
     act(`${rupees(d.price)} added to ${goal.name}`, (s) => addTo(s, goal.id, d.price));
     put.remove();
   });
-  swap($("#checkStep"), h("h1", { class: "huge" }, `${rupees(d.price)} stays yours.`), kept,
+  swap($("#checkStep"), h("h1", { class: "huge" }, toYou(`${rupees(d.price)} stays yours.`)), kept,
     h("div", { class: "row" }, put || (!S().plan && h("a", { class: "btn btn--main", href: "#today" }, "See what I can spend today")), btn("Make a story", (e) => makePicture(e.currentTarget, () => keptStory({ item: d.item, price: d.price }), "pryzm-kept")), btn("Check something else", () => restart())));
 }
 
@@ -353,11 +266,10 @@ function showBought(d) {
   checkFan.set(d.price);
   setTimeout(() => checkFan.set(0, { exit: "fly" }), calm() ? 0 : 500);
   swap($("#checkStep"), h("h1", { class: "huge" }, "Enjoy it."),
-    h("p", { class: "lead" }, `${rupees(d.price)} is logged under today. In a week Pryzm will ask whether it was worth it, so your next answer gets sharper.`),
+    h("p", { class: "lead" }, `${rupees(d.price)} is logged under today. In a week ${ray()} will ask whether it was worth it, so your next answer gets sharper.`),
     h("div", { class: "row" }, main("See what’s left today", () => { location.hash = "today"; restart(); }), btn("Check something else", () => restart())));
 }
 
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 function logBuy(s, d) {
   const cat = m.guessCat(d.item);
   s.entries.push({ id: store.uid(), kind: "spend", name: cap(d.item), amount: d.price, cat: cat === "other" ? "shopping" : cat, day: today(), at: Date.now() });
@@ -528,11 +440,11 @@ function renderToday() {
   const over = d.leftToday < 0;
   countTo($("#leftNum"), d.leftToday, (n) => (n < 0 ? `${rupees(-n)} over for today` : `${rupees(n)} left for today`));
   const until = `${dateWords(d.cycle.end)}, ${d.daysLeft === 1 ? "tomorrow" : `${plural(d.daysLeft, "day")} away`}`;
-  $("#leftLine").textContent = d.leftCycle <= 0
+  $("#leftLine").textContent = `${m.greeting(you(), new Date().getHours())} ` + (d.leftCycle <= 0
     ? `This month’s money is used up${d.leftCycle < 0 ? `, and ${rupees(-d.leftCycle)} more` : ""}. More arrives on ${until}.`
     : over
       ? `Tomorrow drops to ${rupees(d.tomorrow ?? 0)}. You have ${rupees(d.leftCycle)} until ${until}.`
-      : `${rupees(d.leftCycle)} has to last until ${until}.${d.tomorrow != null && d.leftToday > 0 ? ` Stop here and tomorrow is ${rupees(d.tomorrow)}.` : ""}`;
+      : `${rupees(d.leftCycle)} has to last until ${until}.${d.tomorrow != null && d.leftToday > 0 ? ` Stop here and tomorrow is ${rupees(d.tomorrow)}.` : ""}`);
   todayFan.set(Math.max(0, d.leftToday), { exit: lastLeft != null && d.leftToday < lastLeft ? "fly" : "fold" });
   todayFan.mood(over || d.leftCycle <= 0 ? "skip" : null);
   lastLeft = d.leftToday;
@@ -570,7 +482,7 @@ function renderChips() {
     tally.set(key, (tally.get(key) || 0) + 1);
   });
   const often = [...tally].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k]) => k);
-  const list = often.length ? often : ["Chai 20", "Auto 60", "Lunch 120"];
+  const list = [...new Set([...often, ...m.lifeOf(S().profile?.life).chips])].slice(0, 5);
   $("#recent").replaceChildren(...list.map((t) => h("button", { type: "button", class: "chip", onclick: () => logText(t) }, t)));
 }
 
@@ -593,7 +505,7 @@ function renderTodayBelow() {
     ...readyWaits().map((d) => h("div", { class: "prompt" }, h("p", {}, h("b", {}, `Still want the ${m.bare(d.item)}?`), `You waited ${plural(Math.max(1, agoDays(d.at)), "day")}. It’s ${rupees(d.price)}.`),
       h("div", { class: "row" }, btn("Let it go", () => settle(d, "skipped"), "btn--small btn--main"), btn("Buy it", () => settle(d, "bought"), "btn--small")))),
     ...toReview().map((d) => h("div", { class: "prompt" }, h("p", {}, h("b", {}, `${cap(m.bare(d.item))}, worth it?`), `You paid ${rupees(d.price)}, ${plural(agoDays(d.decided || d.at), "day")} ago.`),
-      h("div", { class: "row" }, [["Worth it", true], ["Not really", false]].map(([label, worth]) => btn(label, () => act("Noted. Pryzm will use that next time.", (x) => { x.decisions.find((y) => y.id === d.id).worth = worth; }), "btn--small"))))),
+      h("div", { class: "row" }, [["Worth it", true], ["Not really", false]].map(([label, worth]) => btn(label, () => act(`Noted. ${ray()} will use that next time.`, (x) => { x.decisions.find((y) => y.id === d.id).worth = worth; }), "btn--small"))))),
   ];
   const week = m.lastDays(s, day);
   const most = Math.max(1, ...week.map((w) => w.amount));
@@ -802,7 +714,7 @@ function renderMonth(animate = true) {
     h("div", { class: "stack", style: "gap:36px" },
       h("div", {}, h("h2", {}, skipped.length ? `${rupees(skipped.reduce((t, d) => t + d.price, 0))} you didn’t spend` : "Things you skipped"),
         skipped.length ? h("ul", { class: "lines" }, skipped.map((d) => h("li", {}, h("span", { class: "what" }, cap(d.item)), h("span", { class: "sum" }, rupees(d.price)))))
-          : h("p", { style: "margin-top:12px" }, "When Pryzm talks you out of something, it shows up here.")),
+          : h("p", { style: "margin-top:12px" }, `When ${ray()} talks you out of something, it shows up here.`)),
       reviewed.length > 0 && h("p", { style: "font-size:var(--t-l);font-weight:650;line-height:1.35" }, `${good} of the ${plural(reviewed.length, "thing")} you bought ${reviewed.length === 1 ? "was" : "were"} worth it, by your own count.`),
       split.spent > 0 && h("div", {}, h("h2", {}, "Share your month"), h("p", { style: "margin:10px 0 16px" }, "A story-sized picture with percentages only. No amounts."),
         btn("Make a story", (e) => makePicture(e.currentTarget, () => monthStory({ split, label }), "pryzm-month"), "btn--main")))));
@@ -844,6 +756,9 @@ function openSettings() {
   const close = () => box.close();
   const field = (label, control) => h("label", { class: "field" }, label, control);
   const kids = [h("div", { class: "panel-top" }, h("h2", { id: "settingsTitle" }, "Settings"), h("button", { type: "button", class: "x", "aria-label": "Close settings", onclick: close }, "×"))];
+
+  kids.push(h("h3", {}, you() ? `${you()} and ${ray()}` : `You and ${ray()}`), h("p", {}, `Your name, what you do, what tempts you, and how ${ray()} looks.`),
+    h("div", { class: "row" }, h("a", { class: "btn btn--small", href: "#hello", onclick: close }, you() ? "Change these" : "Make it yours"), btn("Play the opening again", () => { close(); playAgain(you()); }, "btn--small")));
 
   if (p) {
     const income = h("input", { inputmode: "numeric", value: p.income });
@@ -887,10 +802,9 @@ function openSettings() {
     h("div", { class: "row" }, quiet("Erase everything", (e) => {
       const b = e.currentTarget;
       if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to erase everything for good"; return; }
-      store.erase();
       close();
-      location.hash = "check";
-      restart(EXAMPLE.item, EXAMPLE.price);
+      store.erase();
+      Object.assign(check, { step: "price", ...example() });
       toast("Everything has been erased");
     })),
     h("h3", {}, "Keep it handy"), h("p", {}, "In your browser’s menu, choose “Add to Home Screen”. Pryzm then opens like an app and works offline."),
@@ -910,30 +824,49 @@ function downloadSheet() {
 
 const OLD_LINKS = { dashboard: "today", onboard: "today", "buy-check": "check", home: "check", legal: "privacy" };
 let view = null;
+let goingTo = "";
+
+function leaveHello() {
+  const next = S().plan ? "today" : "check";
+  Object.assign(check, { step: "price", ...example() });
+  showPrice();
+  history.replaceState(null, "", `#${goingTo && goingTo !== "hello" ? goingTo : next}`);
+  goingTo = "";
+  route();
+}
 
 function route() {
   let name = location.hash.slice(1);
   let code = null;
   if (name.startsWith("ask=")) { code = name.slice(4); name = "ask"; }
   name = OLD_LINKS[name] || name;
-  if (!["check", "today", "goals", "month", "ask", "privacy"].includes(name)) name = view || (S().plan && !name ? "today" : "check");
+  // New here: Ray says hello first, then you land where you were going.
+  const isNew = !S().profile;
+  if (isNew && !["ask", "privacy"].includes(name)) { if (name !== "hello") goingTo = name; name = "hello"; }
+  if (!["hello", "check", "today", "goals", "month", "ask", "privacy"].includes(name)) name = view || (S().plan && !name ? "today" : "check");
   const moved = view !== name;
   view = name;
   document.body.dataset.view = name;
   document.querySelectorAll(".view").forEach((v) => { v.hidden = v.id !== `view-${name}`; });
   document.querySelectorAll("[data-tab]").forEach((a) => (a.dataset.tab === name ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
-  document.title = { check: "Should I buy this? Pryzm helps you decide", today: "Today | Pryzm", goals: "Goals | Pryzm", month: "Month | Pryzm", ask: "A friend needs your opinion | Pryzm", privacy: "Privacy and terms | Pryzm" }[name];
+  document.title = { hello: "Meet Ray | Pryzm", check: "Should I buy this? Pryzm helps you decide", today: "Today | Pryzm", goals: "Goals | Pryzm", month: "Month | Pryzm", ask: "A friend needs your opinion | Pryzm", privacy: "Privacy and terms | Pryzm" }[name];
   if (moved) scrollTo(0, 0);
   if (name === "check") {
-    if (moved && check.step === "done") restart(EXAMPLE.item, EXAMPLE.price);
+    if (moved && check.step === "done") restart(example().item, example().price);
     else ground(check.step === "verdict" ? { buy: "aqua", wait: "marigold", skip: "pink" }[check.result.verdict] : "marigold");
+  } else if (name === "hello") {
+    $("#skipHello").textContent = !isNew && !S().profile.skipped ? "Cancel" : "Skip setup";
+    if (moved) startHello({ edit: !isNew && !S().profile.skipped, onDone: leaveHello });
   } else ground({ today: "aqua", goals: "lavender", month: "ink", ask: "marigold", privacy: "paper" }[name]);
   if (name === "ask") renderAsk(code);
   render(moved);
 }
 
+const rayOnScreen = () => [...document.querySelectorAll(".fan .ray")].find((r) => r.getBoundingClientRect().width);
+
 function render(moved = false) {
   badge();
+  if (view !== "hello") dressRay(S().profile?.ray);
   if (view === "check") renderCheckBelow();
   if (view === "today") renderToday();
   if (view === "goals") renderGoals();
@@ -943,19 +876,24 @@ function render(moved = false) {
 /* ---------- start ---------- */
 
 printRosette();
+dressRay(S().profile?.ray);
 $("#brandRay").append(drawRay());
 checkFan = new Fan($("#checkFan"));
 todayFan = new Fan($("#todayFan"));
 showPrice();
 store.onChange(() => {
+  if (!S().profile && view !== "hello") { route(); return; }
   if (!S().plan) { $("#todayTop").replaceChildren(); lastLeft = null; }
   if (!S().goals.length) $("#goalsTop").replaceChildren();
   render();
 });
 $("#openSettings").addEventListener("click", openSettings);
+$("#skipHello").addEventListener("click", skipHello);
 $("#settings").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 addEventListener("hashchange", route);
 route();
+document.documentElement.classList.add("ready");
+if (S().profile && !S().profile.skipped && ["today", "check", "goals", "month"].includes(view)) sayHello(you(), rayOnScreen);
 document.fonts.ready.then(() => document.querySelectorAll(".blank").forEach(grow));
 
 let width = innerWidth;

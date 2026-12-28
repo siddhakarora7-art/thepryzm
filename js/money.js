@@ -266,7 +266,7 @@ const RULES = {
 
 const WHY_WORDS = { need: "because you needed it", ad: "after a reel or an ad", sale: "because of a sale", friends: "because friends had one" };
 
-export function judge({ price, answers, income = 0, available = null, decisions = [], daysToMoney = 0 }) {
+export function judge({ price, answers, income = 0, available = null, decisions = [], daysToMoney = 0, weak = null }) {
   let score = 0;
   const reasons = [];
   const add = (points, text) => {
@@ -283,6 +283,8 @@ export function judge({ price, answers, income = 0, available = null, decisions 
   if (past.length >= 2 && regrets * 2 >= past.length) {
     add(-2, `You regretted ${regrets} of the last ${past.length} things you bought ${WHY_WORDS[answers.why]}`);
   }
+
+  if (weak) add(-1, `You said ${weak} get you`);
 
   let tooMuch = false;
   if (available != null) {
@@ -311,6 +313,45 @@ export function bare(item) {
   return /^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
 }
 
+/* ---------- making it personal ---------- */
+
+export const LIVES = {
+  student: { label: "Studying", bills: ["Mess", "Hostel or PG", "Recharge", "Bus or metro pass", "Subscriptions"], chips: ["Chai 20", "Auto 60", "Canteen 80"] },
+  work: { label: "Working", bills: ["Rent", "Electricity", "Wi-Fi", "Recharge", "EMI", "Subscriptions"], chips: ["Coffee 120", "Metro 50", "Lunch 180"] },
+  both: { label: "Doing both", bills: ["Rent", "Fees", "Recharge", "Bus or metro pass", "Subscriptions"], chips: ["Chai 20", "Metro 40", "Lunch 120"] },
+  between: { label: "Figuring it out", bills: ["Rent", "Recharge", "Wi-Fi", "Subscriptions"], chips: ["Chai 20", "Auto 60", "Lunch 120"] },
+};
+export const lifeOf = (key) => (Object.hasOwn(LIVES, key ?? "") ? LIVES[key] : LIVES.between);
+
+// "say" completes the sentence "You said ... get you".
+export const WEAK = {
+  food: { label: "Ordering food", say: "food orders", words: "zomato swiggy pizza burger biryani momos dinner lunch snacks dessert icecream coffee", eg: ["biryani", 349] },
+  clothes: { label: "Clothes and shoes", say: "clothes and shoes", words: "clothes shirt tshirt shoes shoe sneakers jeans kurta hoodie dress jacket bag watch cap saree lehenga jersey jordans heels", eg: ["sneakers", 3499] },
+  gadgets: { label: "Gadgets", say: "gadgets", words: "phone iphone laptop macbook tablet ipad headphones earphones earbuds airpods smartwatch speaker keyboard mouse camera monitor charger powerbank drone", eg: ["headphones", 1899] },
+  beauty: { label: "Skincare and makeup", say: "skincare and makeup", words: "serum sunscreen lipstick makeup skincare perfume moisturiser moisturizer kajal foundation nykaa facewash", eg: ["a serum", 699] },
+  games: { label: "Games", say: "games", words: "game games ps5 xbox playstation steam console controller skin skins bgmi valorant nintendo", eg: ["a game", 2999] },
+  out: { label: "Going out", say: "nights out", words: "concert party club pub trip dinner movie drinks brunch cafe festival tickets ticket", eg: ["a concert ticket", 1999] },
+  sales: { label: "Anything on sale", say: "sales", why: "sale", words: "" },
+  reels: { label: "Whatever a reel shows me", say: "things you see in reels", why: "ad", words: "" },
+};
+
+export function weakHit(weak, item, why) {
+  const said = String(item).toLowerCase().split(/[^a-z0-9]+/);
+  const hit = (weak || []).find((k) => WEAK[k] && (WEAK[k].why ? WEAK[k].why === why : WEAK[k].words.split(" ").some((w) => said.includes(w))));
+  return hit ? WEAK[hit].say : null;
+}
+
+export function exampleFor(weak) {
+  const [item, price] = (weak || []).map((k) => WEAK[k]?.eg).find(Boolean) || WEAK.gadgets.eg;
+  return { item, price };
+}
+
+export function greeting(name, hour) {
+  const to = name ? `, ${name}` : "";
+  if (hour < 5) return `Still up${to}?`;
+  return `Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}${to}.`;
+}
+
 /* ---------- asking a friend, inside the link itself ---------- */
 
 export function encodeAsk({ item, price }) {
@@ -336,5 +377,5 @@ export function fromOldState(old, today) {
   const goals = (Array.isArray(old.goals) ? old.goals : [])
     .filter((g) => g && g.name && g.cost > 0)
     .map((g, i) => ({ id: String(g.id || i), name: String(g.name).slice(0, 40), target: Math.round(g.cost), monthly: Math.round(g.monthly) || 0, deposits: [], created: today }));
-  return { plan: null, hint: { income: Math.round(old.income) || 0 }, goals, entries: [], decisions: [], quiet: [] };
+  return { plan: null, hint: { income: Math.round(old.income) || 0, name: String(old.userName || "").slice(0, 20), ray: String(old.agentName || "").slice(0, 16) }, goals, entries: [], decisions: [], quiet: [] };
 }

@@ -195,3 +195,43 @@ test("item names read naturally after 'the'", () => {
   assert.equal(m.bare("PS5"), "PS5");
   assert.equal(m.bare("an"), "an");
 });
+
+test("suggestions fit the person's life, and fall back when it is unknown", () => {
+  assert.ok(m.lifeOf("student").bills.includes("Mess"));
+  assert.ok(m.lifeOf("work").bills.includes("EMI"));
+  assert.deepEqual(m.lifeOf(undefined), m.lifeOf("between"));
+  for (const k of Object.keys(m.LIVES)) for (const c of m.LIVES[k].chips) assert.ok(m.parseQuick(c), c);
+  assert.equal(m.exampleFor(["gadgets"]).item, "headphones");
+  assert.equal(m.exampleFor([]).item, "headphones");
+});
+
+test("a weak spot is recognised by what it is, or by what set it off", () => {
+  assert.equal(m.weakHit(["clothes"], "White sneakers", "need"), "clothes and shoes");
+  assert.equal(m.weakHit(["reels"], "lamp", "ad"), "things you see in reels");
+  assert.equal(m.weakHit(["sales"], "lamp", "sale"), "sales");
+  assert.equal(m.weakHit(["clothes"], "lamp", "need"), null);
+  assert.equal(m.weakHit(undefined, "lamp", "need"), null);
+});
+
+test("a weak spot counts against buying, and says so", () => {
+  const ctx = { price: 1500, answers: answers("weekly", "none", "week", "friends"), income: 10000, available: 9000, decisions: [] };
+  const plain = m.judge(ctx);
+  const known = m.judge({ ...ctx, weak: "clothes and shoes" });
+  assert.equal(known.score, plain.score - 1);
+  assert.ok(known.reasons.some((r) => !r.good && /You said clothes and shoes get you/.test(r.text)));
+});
+
+test("greetings follow the clock and never leave a dangling comma", () => {
+  assert.equal(m.greeting("Sid", 8), "Good morning, Sid.");
+  assert.equal(m.greeting("Sid", 14), "Good afternoon, Sid.");
+  assert.equal(m.greeting("Sid", 22), "Good evening, Sid.");
+  assert.equal(m.greeting("Sid", 2), "Still up, Sid?");
+  assert.equal(m.greeting("", 8), "Good morning.");
+  assert.equal(m.greeting("", 2), "Still up?");
+});
+
+test("names from the first version carry over", () => {
+  const s = m.fromOldState({ setupComplete: true, income: 12000, userName: "Sid", agentName: "Zed", goals: [] }, "2027-04-10");
+  assert.equal(s.hint.name, "Sid");
+  assert.equal(s.hint.ray, "Zed");
+});

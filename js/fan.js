@@ -1,6 +1,7 @@
 // Ray, the prism, holding an amount of money as a fan of notes.
 import { h, calm } from "./dom.js";
 import { breakInto } from "./money.js";
+import { drawRay } from "./ray.js";
 
 // Real rupee notes get longer as they get bigger. These are their lengths in mm.
 export const NOTE_LOOK = {
@@ -14,7 +15,7 @@ export const NOTE_LOOK = {
 const MOST = 16;
 
 // The looping engraving printed on banknotes, drawn once and reused.
-function rosette() {
+export function rosettePath() {
   const ring = (r, wobble, petals, turn) => {
     let d = "";
     for (let i = 0; i <= 180; i += 1) {
@@ -24,28 +25,17 @@ function rosette() {
     }
     return `${d}Z`;
   };
-  const d = [0, 1, 2, 3].map((k) => ring(34, 12, 9, (k * Math.PI) / 2)).concat([0, 1, 2].map((k) => ring(16, 6, 6, (k * Math.PI * 2) / 3))).join("");
-  return h("svg", { width: 0, height: 0, "aria-hidden": "true", style: "position:absolute" },
-    h("symbol", { id: "rosette", viewBox: "0 0 100 100" }, h("path", { d, fill: "none", stroke: "currentColor", "stroke-width": ".9" })));
+  return [0, 1, 2, 3].map((k) => ring(34, 12, 9, (k * Math.PI) / 2)).concat([0, 1, 2].map((k) => ring(16, 6, 6, (k * Math.PI * 2) / 3))).join("");
 }
+
+const rosette = () => h("svg", { width: 0, height: 0, "aria-hidden": "true", style: "position:absolute" },
+  h("symbol", { id: "rosette", viewBox: "0 0 100 100" }, h("path", { d: rosettePath(), fill: "none", stroke: "currentColor", "stroke-width": ".9" })));
 
 export function printRosette() {
   if (!document.getElementById("rosette")) document.body.append(rosette());
 }
 
 export const engraving = () => h("svg", { class: "engraving", viewBox: "0 0 100 100", "aria-hidden": "true" }, h("use", { href: "#rosette" }));
-
-export function drawRay() {
-  const eye = (x) => h("g", { class: "eye", transform: `translate(${x} 66)` },
-    h("ellipse", { class: "eye-open", rx: 5.6, ry: 7.4 }),
-    h("path", { class: "eye-happy", d: "M-7 3 Q0 -7 7 3" }),
-    h("path", { class: "eye-shut", d: "M-7 0 Q0 5 7 0" }));
-  return h("svg", { class: "ray", viewBox: "0 0 120 108", "aria-hidden": "true" },
-    h("polygon", { class: "ray-body", points: "60,10 112,98 8,98" }),
-    h("polygon", { class: "ray-side", points: "60,10 112,98 86,98" }),
-    h("polygon", { class: "ray-edge", points: "60,10 112,98 8,98" }),
-    h("g", { class: "eyes" }, eye(46), eye(70)));
-}
 
 export class Fan {
   constructor(root) {
@@ -92,6 +82,14 @@ export class Fan {
       note.el.style.opacity = pose === "shut" ? 0 : 1;
       note.fresh = false;
     });
+  }
+
+  // Put everything in its final place at once, with no unfolding.
+  settle() {
+    const all = this.notes.map((n) => n.el);
+    all.forEach((el) => { el.style.transition = "none"; });
+    void this.root.offsetWidth;
+    requestAnimationFrame(() => all.forEach((el) => { el.style.transition = ""; }));
   }
 
   make(v) {

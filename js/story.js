@@ -1,5 +1,6 @@
 // Pictures sized for an Instagram story. Drawn on the phone, sent nowhere.
 import { NOTE_LOOK } from "./fan.js";
+import { COLORS, WEAR, rayLook } from "./ray.js";
 import { bare, breakInto, rupees } from "./money.js";
 import { BAND, layout, percent } from "./prism.js";
 
@@ -32,8 +33,9 @@ function ray(c, x, y, s, mood, edge = INK) {
     c.lineWidth = width; c.strokeStyle = line; c.stroke();
     if (fill) { c.fillStyle = fill; c.fill(); }
   };
-  tri([[60, 10], [112, 98], [8, 98]], "#fff", "#fff", 7);
-  tri([[60, 10], [112, 98], [86, 98]], "#D2EAE4", "#D2EAE4", 5);
+  const [lit, shade] = COLORS[rayLook().color];
+  tri([[60, 10], [112, 98], [8, 98]], lit, lit, 7);
+  tri([[60, 10], [112, 98], [86, 98]], shade, shade, 5);
   tri([[60, 10], [112, 98], [8, 98]], null, edge, 7);
   c.strokeStyle = INK;
   c.lineWidth = 4.5; c.lineCap = "round";
@@ -41,6 +43,12 @@ function ray(c, x, y, s, mood, edge = INK) {
     c.beginPath();
     if (mood === "happy") { c.moveTo(ex - 7, 69); c.quadraticCurveTo(ex, 57, ex + 7, 69); c.stroke(); }
     else { c.ellipse(ex, 66, 5.6, 7.4, 0, 0, Math.PI * 2); c.fillStyle = INK; c.fill(); }
+  }
+  for (const p of WEAR[rayLook().wear].parts) {
+    const path = new Path2D(p.d);
+    c.lineWidth = p.w || 0;
+    if (p.fill) { c.fillStyle = p.fill; c.fill(path); }
+    if (p.line) { c.strokeStyle = p.line; c.stroke(path); }
   }
   c.restore();
 }

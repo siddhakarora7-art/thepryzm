@@ -22,10 +22,12 @@
 <link rel="preload" href="/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/style.css">
 <script type="module" src="/js/app.js"></script>
+<noscript><style>main { visibility: visible !important; }</style></noscript>
 </head>
 <body data-view="check">
 <a class="skip" href="#main">Skip to the page</a>
 <div class="flood" id="flood" aria-hidden="true"></div>
+<div class="sky" id="sky" role="dialog" aria-modal="true" aria-label="Welcome to Pryzm" tabindex="-1" hidden></div>
 
 <header class="bar wrap">
   <a class="brand" href="#check" aria-label="Pryzm, home"><span id="brandRay"></span><span>Pryzm</span></a>
@@ -36,9 +38,16 @@
     <a href="#month" data-tab="month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 12H3zM12.5 12l8.5-4M13.5 14.5h7.5M14.5 17l6.5 2"/></svg>Month</a>
   </nav>
   <button class="quiet" type="button" id="openSettings">Settings</button>
+  <button class="quiet" type="button" id="skipHello">Skip, just let me look around</button>
 </header>
 
 <main id="main" tabindex="-1">
+  <section class="view" id="view-hello" aria-label="Set up Pryzm" hidden>
+    <div class="plane wrap" id="helloPlane">
+      <div class="copy" id="helloStep"></div>
+      <div class="hold"><div id="helloFan"></div></div>
+    </div>
+  </section>
   <section class="view" id="view-check" aria-label="Check a purchase">
     <div class="plane wrap">
       <div class="copy" id="checkStep"><h1 class="huge">Should I buy this?</h1><noscript><p class="lead">Pryzm needs JavaScript turned on to work.</p></noscript></div>
@@ -71,7 +80,7 @@
     <div class="plane plane--one wrap"><div class="copy"><h1 class="huge">Your money is your business.</h1></div></div>
     <div class="sheet"><div class="wrap prose">
       <h2>Where your numbers are kept</h2>
-      <p>Everything you type into Pryzm is saved in this browser, on this device. There is no account and no Pryzm server that receives it. We can’t see it, sell it or lose it.</p>
+      <p>Everything you type into Pryzm, your name included, is saved in this browser, on this device. There is no account and no Pryzm server that receives it. We can’t see it, sell it or lose it.</p>
       <p>That also means we can’t recover it. If you clear your browser data or change phones, it goes. Settings has a backup you can download and open somewhere else.</p>
       <h2>What leaves your device</h2>
       <p>Only what you choose to send. “Ask a friend” puts the item and its price inside the link. “Remind me” hands the item to your calendar. Pictures you make are drawn on your device and go only where you share them.</p>
