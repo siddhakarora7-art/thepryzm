@@ -1,10 +1,11 @@
 // Everything a person enters lives in this browser and nowhere else.
 import { CATS, LIVES, WEAK, dayKey, fromOldState } from "./money.js";
 import { COLORS, WEAR } from "./ray.js";
+import { merge, stamp } from "./sync.js";
 
 const KEY = "pryzm.v2";
 const OLD_KEY = "pryzmUserStateV1";
-const empty = () => ({ v: 2, plan: null, profile: null, hint: { income: 0, name: "", ray: "" }, entries: [], goals: [], decisions: [], quiet: [] });
+const empty = () => ({ v: 2, plan: null, profile: null, hint: { income: 0, name: "", ray: "" }, entries: [], goals: [], decisions: [], quiet: [], gone: {}, when: {} });
 
 const listeners = new Set();
 export const onChange = (fn) => listeners.add(fn);
@@ -43,16 +44,19 @@ export function clean(raw) {
       opening: o && Number.isFinite(o.at) ? { day: day(o.day), at: o.at, amount: Math.max(0, num(o.amount)) } : null,
     };
   }
-  s.entries = list(raw.entries).map((e) => ({ id: text(e.id), kind: e.kind === "income" ? "income" : "spend", name: name(e.name, 80), amount: Math.max(0, num(e.amount)), cat: Object.hasOwn(CATS, e.cat) ? e.cat : "other", day: day(e.day), at: num(e.at) }));
+  s.entries = list(raw.entries).map((e) => ({ id: text(e.id), kind: e.kind === "income" ? "income" : "spend", name: name(e.name, 80), amount: Math.max(0, num(e.amount)), cat: Object.hasOwn(CATS, e.cat) ? e.cat : "other", day: day(e.day), at: num(e.at), m: num(e.m) }));
   s.goals = list(raw.goals).map((g) => ({
-    id: text(g.id), name: name(g.name, 40), target: Math.max(1, num(g.target)), monthly: Math.max(0, num(g.monthly)), created: day(g.created),
-    deposits: list(g.deposits).map((d) => ({ amount: num(d.amount), day: day(d.day), at: num(d.at), ...(d.already === true ? { already: true } : {}) })),
+    id: text(g.id), name: name(g.name, 40), target: Math.max(1, num(g.target)), monthly: Math.max(0, num(g.monthly)), created: day(g.created), m: num(g.m),
+    deposits: list(g.deposits).map((d, i) => ({ id: text(d.id) || `${text(g.id)}-${num(d.at)}-${i}`, m: num(d.m), amount: num(d.amount), day: day(d.day), at: num(d.at), ...(d.already === true ? { already: true } : {}) })),
   }));
   s.decisions = list(raw.decisions).filter((d) => ["waiting", "skipped", "bought"].includes(d.status)).map((d) => ({
-    id: text(d.id), item: name(d.item, 40), price: Math.max(0, num(d.price)), status: d.status, verdict: text(d.verdict, 8), at: num(d.at), until: num(d.until), decided: num(d.decided),
+    id: text(d.id), item: name(d.item, 40), price: Math.max(0, num(d.price)), status: d.status, verdict: text(d.verdict, 8), at: num(d.at), until: num(d.until), decided: num(d.decided), m: num(d.m),
     worth: typeof d.worth === "boolean" ? d.worth : null, answers: d.answers && typeof d.answers === "object" ? { use: text(d.answers.use, 8), have: text(d.answers.have, 8), since: text(d.answers.since, 8), why: text(d.answers.why, 8) } : {},
   }));
   s.quiet = (Array.isArray(raw.quiet) ? raw.quiet : []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  const times = (x, ok) => Object.fromEntries(Object.entries(x && typeof x === "object" ? x : {}).filter(([k, t]) => ok(k) && Number.isFinite(t)));
+  s.gone = times(raw.gone, (k) => k.length < 80);
+  s.when = times(raw.when, (k) => k === "plan" || k === "profile");
   return s;
 }
 
@@ -63,7 +67,10 @@ export let state = (() => {
   return old ? clean(old) : empty();
 })();
 
-export function save() {
+let last = JSON.parse(JSON.stringify(state));
+
+function write() {
+  last = JSON.parse(JSON.stringify(state));
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
     saveFailed = false;
@@ -71,6 +78,31 @@ export function save() {
     saveFailed = true;
   }
   listeners.forEach((fn) => fn());
+}
+
+const changed = new Set();
+export const onEdit = (fn) => changed.add(fn);
+
+export function save() {
+  for (const g of state.goals) for (const d of g.deposits) d.id ||= uid();
+  stamp(last, state, Date.now());
+  write();
+  changed.forEach((fn) => fn());
+}
+
+// Take in what another phone saved, without marking it as changed here.
+export function takeIn(raw) {
+  const both = clean(merge(state, clean(raw)));
+  const news = JSON.stringify(both) !== JSON.stringify(state);
+  state = both;
+  if (news) write();
+  return state;
+}
+
+// Signing out leaves nothing behind on this phone.
+export function forget() {
+  state = empty();
+  write();
 }
 
 export function change(fn) {
@@ -99,5 +131,6 @@ export const uid = () => `${Date.now().toString(36)}${Math.random().toString(36)
 addEventListener("storage", (e) => {
   if (e.key !== KEY) return;
   state = clean(read(KEY));
+  last = JSON.parse(JSON.stringify(state));
   listeners.forEach((fn) => fn());
 });

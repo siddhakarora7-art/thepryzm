@@ -1,6 +1,8 @@
 // Pieces shared by every screen: wording, fill-in fields, buttons and the background colour.
 import { $, calm, h } from "./dom.js";
 import * as m from "./money.js";
+import { play } from "./sound.js";
+import { PLACES, middleOf, world } from "./world.js";
 
 /* ---------- words ---------- */
 
@@ -41,6 +43,7 @@ export function blank({ label, value = "", placeholder = "", money = false, max 
       input.value = n ? n.toLocaleString("en-IN") : "";
     }
     grow(input);
+    play.type(input.value.length);
     oninput?.();
   });
   input.addEventListener("focus", () => setTimeout(() => input.select(), 0));
@@ -52,6 +55,7 @@ export function wrong(input) {
   input.classList.remove("is-wrong");
   void input.offsetWidth;
   input.classList.add("is-wrong");
+  play.sad();
   input.focus();
 }
 
@@ -84,23 +88,36 @@ export function billRows(list, bills) {
   };
 }
 
-/* ---------- ground colour ---------- */
+/* ---------- where in the sky we are ---------- */
 
 const root = document.documentElement;
-
 const GROUNDS = { marigold: "#FFB52E", aqua: "#74D3E2", lavender: "#C0B3EF", pink: "#F58DBD", ink: "#0C3B33", paper: "#DCE9E4" };
-export function ground(name, from) {
+let now = "marigold";
+export const place = () => now;
+export const theme = (name) => { $('meta[name="theme-color"]').content = GROUNDS[name] || PLACES[name].sky[0]; };
+
+// from: the element the new sky spreads out of. how: "fly" climbs or sinks there instead.
+export function ground(name, from, { how, at } = {}) {
+  const before = now;
+  now = name;
+  theme(name);
+  const spot = at || (from ? middleOf(from) : null);
+  if (world.ready) {
+    root.classList.add("no-fade");
+    root.dataset.ground = name;
+    requestAnimationFrame(() => root.classList.remove("no-fade"));
+    if (how === "fly" && before !== name) play.fly(PLACES[name].height >= PLACES[before].height);
+    world.go(name, { how: how || (spot ? "wave" : "fade"), at: spot });
+    return;
+  }
   if (root.dataset.ground === name) return;
-  $('meta[name="theme-color"]').content = GROUNDS[name];
   const flood = $("#flood");
-  if (!from || calm() || !flood.animate) { root.dataset.ground = name; return; }
-  const r = from.getBoundingClientRect();
-  const at = `${Math.round(r.left + r.width / 2)}px ${Math.round(r.top + r.height / 2)}px`;
+  if (!spot || calm() || !flood.animate) { root.dataset.ground = name; return; }
+  const c = `${Math.round(spot.x)}px ${Math.round(spot.y)}px`;
   flood.style.background = GROUNDS[name];
-  flood.animate([{ clipPath: `circle(0 at ${at})` }, { clipPath: `circle(150vmax at ${at})` }], { duration: 750, easing: "cubic-bezier(.5,0,.2,1)" }).onfinish = () => {
+  flood.animate([{ clipPath: `circle(0 at ${c})` }, { clipPath: `circle(150vmax at ${c})` }], { duration: 750, easing: "cubic-bezier(.5,0,.2,1)" }).onfinish = () => {
     root.classList.add("no-fade");
     root.dataset.ground = name;
     requestAnimationFrame(() => root.classList.remove("no-fade"));
   };
 }
-

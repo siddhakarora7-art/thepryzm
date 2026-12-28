@@ -1,11 +1,15 @@
 // The first few minutes: Ray introduces himself, learns about you, and collects a note per answer.
-import { $, calm, countTo, h } from "./dom.js";
+import { openAccount } from "./account.js";
+import { account, hasCloud } from "./cloud.js";
+import { $, calm, countTo, h, kinetic } from "./dom.js";
 import { Fan } from "./fan.js";
 import * as m from "./money.js";
 import { COLORS, WEAR, drawRay, dressRay } from "./ray.js";
-import { FILM_NOTES, askInTheSky, markSeen } from "./opening.js";
+import { FILM_NOTES, askInTheSky, leaveSky, markSeen } from "./opening.js";
+import { play } from "./sound.js";
 import * as store from "./store.js";
 import { billRows, blank, btn, cap, dateWords, dayPicker, digits, ground, main, money, plural, quiet, wrong } from "./ui.js";
+import { middleOf, world } from "./world.js";
 
 const KEEP = "pryzm.setup"; // Answers so far, in case the phone drops the tab while someone checks their bank app.
 const NOTES = [10, 20, 50, 100, 200, 500, 500, 500];
@@ -15,6 +19,7 @@ let steps;
 let at;
 let finish;
 let editing;
+let justLanded = false;
 
 const today = () => m.dayKey();
 const you = () => draft.name;
@@ -52,9 +57,18 @@ export function startHello({ edit = false, onDone }) {
     $("#helloStep").replaceChildren();
     ground("lavender");
     fan.set(0);
-    askInTheSky({ name: draft.name, fanRoot: $("#helloFan"), onskip: skipHello, onname: (name, flown) => {
+    askInTheSky({ name: draft.name, fanRoot: $("#helloFan"), onskip: skipHello,
+      onsignin: hasCloud && !account().on ? (input) => openAccount({ onin: (state) => {
+        if (state?.profile) { drop(); leaveSky(); finish("back"); return; }
+        // A new account with nothing in it yet: carry on, with the name already filled in.
+        const first = account().name.split(" ")[0];
+        if (first && !input.value) input.value = first;
+        $("#skyAccount").replaceChildren(h("p", {}, "You’re signed in. What should Ray call you?"));
+      } }) : null,
+      onname: (name, flown) => {
       draft.name = name;
       at = 1;
+      justLanded = Boolean(flown);
       show();
       if (flown) { fan.set(FILM_NOTES.reduce((a, b) => a + b)); fan.settle(); setTimeout(() => fan.set(pot(at)), 1500); }
     } });
@@ -76,6 +90,8 @@ const next = () => {
   at += 1;
   if (at >= steps.length) { done(); return; }
   fan.hop();
+  play.spark(at + 1);
+  world.gather(middleOf(fan.ray) || { x: 0, y: 0 }, 40);
   show();
 };
 const back = () => { at -= 1; show(); };
@@ -83,11 +99,12 @@ const back = () => { at -= 1; show(); };
 // On phones the keyboard hides the bottom half, so Ray sits on top when he is the point.
 function screen(color, stage, ...kids) {
   $("#helloPlane").dataset.stage = stage;
-  ground(color, fan.ray);
+  if (justLanded) justLanded = false; else ground(color, fan.ray); // The film has already set the scene.
   fan.set(pot(at));
   const inner = h("div", { class: "enter" }, ...kids);
   $("#helloStep").replaceChildren(inner);
   const title = $("h1", inner);
+  kinetic(title);
   title.tabIndex = -1;
   title.focus({ preventScroll: true });
   scrollTo(0, 0);
@@ -128,7 +145,9 @@ function askRay() {
       draft.ray[key] = value;
       box.querySelectorAll(".pick").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget)));
       dressRay(draft.ray);
+      world.dress(draft.ray);
       fan.hop();
+      play.ray("ooh nice");
       hold();
     } }, face.show)));
     return box;
@@ -242,6 +261,7 @@ function done() {
   if (!s.plan) {
     ground("aqua", fan.ray);
     fan.mood("buy");
+    play.win();
     $("#helloStep").replaceChildren(h("div", { class: "enter" }, h("h1", { class: "huge" }, `All set, ${you()}.`), h("p", { class: "lead" }, "Whenever something tempts you, type it in and I’ll give you a straight answer."), h("div", { class: "row" }, main("Try it", () => finish("done")))));
     return;
   }
@@ -249,16 +269,23 @@ function done() {
   const num = h("span", { style: "font-variant-numeric:tabular-nums" });
   // The notes you collected go in, and your own money comes out.
   fan.pose("shut");
+  play.rise(900);
+  world.charge(middleOf(fan.ray), 900);
+  fan.charge(true);
   setTimeout(() => {
+    fan.charge(false);
+    play.boom(); play.win();
+    world.rain(44);
     ground("aqua", fan.ray);
     fan.set(d.forToday);
     fan.mood("buy");
     countTo(num, 0, m.rupees);
     countTo(num, d.forToday, m.rupees);
-  }, calm() ? 0 : 420);
+  }, calm() ? 0 : 920);
   num.textContent = m.rupees(0);
   $("#helloStep").replaceChildren(h("div", { class: "enter" },
     h("h1", { class: "huge" }, `${you()}, you can spend `, num, " today."),
     h("p", { class: "lead" }, `That makes ${m.rupees(d.leftCycle)} last until ${dateWords(d.cycle.end)}, ${plural(d.daysLeft, "day")} from now. Spend less and tomorrow’s number goes up.`),
-    h("div", { class: "row" }, main("Open my Pryzm", () => finish("done")))));
+    h("div", { class: "row" }, main("Open my Pryzm", () => finish("done")),
+      hasCloud && !account().on && btn("Keep it on every phone", () => openAccount({ isNew: true, onin: () => finish("done") })))));
 }

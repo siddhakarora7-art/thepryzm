@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One document per person. Only that person can read, write or delete it.
+    match /people/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['state', 'saved'])
+        && request.resource.data.state is string
+        && request.resource.data.state.size() < 900000;
+    }
+  }
+}

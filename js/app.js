@@ -1,12 +1,16 @@
-import { $, h, calm, countTo } from "./dom.js";
+import { openAccount, statusLine } from "./account.js";
+import { account, hasCloud, onCloud, resume } from "./cloud.js";
+import { $, h, calm, countTo, kinetic } from "./dom.js";
 import { Fan, NOTE_LOOK, engraving, pocketWords, printRosette } from "./fan.js";
 import { skipHello, startHello } from "./hello.js";
 import { playAgain, sayHello } from "./opening.js";
-import { drawRay, dressRay } from "./ray.js";
+import { drawRay, dressRay, rayLook } from "./ray.js";
 import * as m from "./money.js";
+import { play, soundButton } from "./sound.js";
 import * as store from "./store.js";
+import { middleOf, world } from "./world.js";
 import { drawMonth } from "./prism.js";
-import { blank, billRows, btn, cap, dateWords, dayPicker, digits, ground, grow, main, money, ordinal, plural, quiet, wrong } from "./ui.js";
+import { blank, billRows, btn, cap, dateWords, dayPicker, digits, ground, grow, main, money, ordinal, place, plural, quiet, wrong } from "./ui.js";
 import { keptStory, monthStory, saveFile, share } from "./story.js";
 
 const { rupees } = m;
@@ -47,6 +51,7 @@ function swap(box, ...kids) {
   const inner = h("div", { class: "enter" }, ...kids);
   box.replaceChildren(inner);
   const title = $("h1", inner);
+  kinetic(title, title?.dataset.slam ? "slam" : "");
   if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
   if (scrollY > 40) scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" });
   return inner;
@@ -118,8 +123,9 @@ function showQuestion() {
   setStage("full");
   const list = questions();
   const q = list[check.q];
-  if (!q) { showVerdict(); return; }
+  if (!q) { think(); return; }
   checkFan.hop();
+  play.spark(check.q);
   const steps = h("div", { class: "steps", role: "img", "aria-label": `Question ${check.q + 1} of ${list.length}` }, list.map((_, i) => h("i", { class: i <= check.q ? "on" : "" })));
   if (q.key === "income") {
     const amount = blank({ label: "Money you get each month, in rupees", placeholder: "10,000", money: true });
@@ -127,11 +133,11 @@ function showQuestion() {
       e.preventDefault();
       if (!digits(amount.value)) return wrong(amount);
       store.change((s) => { s.hint.income = digits(amount.value); });
-      showVerdict();
+      think();
     } },
     h("h1", { class: "ask huge sentence" }, "What do you get in a month? ", money(amount)),
     h("p", { class: "lead" }, "Pocket money, salary, all of it. It shows how big this is for you, and stays in this browser."),
-    h("div", { class: "row" }, h("button", { class: "btn btn--main", type: "submit" }, "Show my answer"), btn("Skip this", showVerdict), quiet("Back", back))));
+    h("div", { class: "row" }, h("button", { class: "btn btn--main", type: "submit" }, "Show my answer"), btn("Skip this", think), quiet("Back", back))));
     return;
   }
   swap($("#checkStep"), steps,
@@ -143,6 +149,28 @@ function showQuestion() {
       setTimeout(() => { check.q += 1; showQuestion(); }, calm() ? 0 : 190);
     } }, label))),
     h("div", { class: "row" }, quiet("Back", back)));
+}
+
+// A held breath before the answer.
+function think() {
+  if (calm()) { showVerdict(); return; }
+  check.step = "question";
+  setStage("small");
+  document.activeElement?.blur();
+  swap($("#checkStep"), h("h1", { class: "huge" }, "Hmm."), h("p", { class: "lead" }, `${ray()} is weighing it up.`));
+  requestAnimationFrame(() => {
+    checkFan.charge(true);
+    world.charge(middleOf(checkFan.ray) || { x: 0, y: 0 }, 1250);
+    play.rise(1250);
+  });
+  const mine = check.q;
+  setTimeout(() => { checkFan.charge(false); if (view === "check" && check.q === mine && check.step === "question") showVerdict(); }, 1280);
+}
+
+function quake() {
+  const p = $("#view-check .plane");
+  p.classList.remove("is-quaking"); void p.offsetWidth; p.classList.add("is-quaking");
+  navigator.vibrate?.([18, 40, 26]);
 }
 
 const SAY = {
@@ -172,6 +200,12 @@ function showVerdict() {
   const r = m.judge({ price: check.price, answers: check.answers, income, available, daysToMoney, decisions: S().decisions, weak: m.weakHit(S().profile?.weak, check.item, check.answers.why) });
   check.result = r;
   checkFan.mood(r.verdict);
+  checkFan.pose("open");
+  play.boom();
+  play.chord(r.verdict);
+  quake();
+  const here = middleOf(checkFan.ray) || { x: 0, y: 0 };
+  if (r.verdict === "buy") world.rain(34); else if (r.verdict === "wait") world.drift(10); else world.gather(here, 80);
   ground({ buy: "aqua", wait: "marigold", skip: "pink" }[r.verdict], checkFan.ray);
   const wait = r.tooMuch ? `Wait until ${dateWords(m.addDays(today(), r.waitDays))}` : `Wait ${plural(r.waitDays, "day")}`;
   // Waiting for payday won't help if one whole month's free money can't cover it.
@@ -195,7 +229,7 @@ function showVerdict() {
   const order = { buy: ["buy", "wait", "skip"], wait: ["wait", "skip", "buy"], skip: ["skip", "wait", "buy"] }[r.verdict];
   const about = facts(check.price);
   swap($("#checkStep"),
-    h("h1", { class: "huge" }, toYou(title)),
+    h("h1", { class: "huge", "data-slam": "1" }, toYou(title)),
     h("p", { class: "lead" }, why),
     about.length > 0 && h("ul", { class: "facts" }, about.map((f) => h("li", {}, f))),
     h("div", { class: "row" }, big ? [saveUp, order.map((k) => buttons[k](btn))] : [buttons[order[0]](main), saveUp, order.slice(1).map((k) => buttons[k](btn))]),
@@ -227,6 +261,9 @@ function showKept(d) {
   ground("pink", checkFan.ray);
   checkFan.mood("buy");
   checkFan.set(d.price, { pose: "shut" });
+  play.home();
+  setTimeout(() => { play.chord("skip"); play.coin(3); }, 260);
+  world.gather(middleOf(checkFan.ray) || { x: 0, y: 0 }, 130);
   const total = keptTotal();
   const goal = openGoal();
   const kept = h("p", { class: "lead" }, total > d.price ? `That makes ${rupees(total)} you’ve decided not to spend.` : "The notes are back in your pocket.");
@@ -246,6 +283,8 @@ function doWait() {
   ground("marigold", checkFan.ray);
   checkFan.mood("wait");
   checkFan.pose("narrow");
+  play.chord("wait");
+  world.drift(12);
   const when = new Date(d.until);
   swap($("#checkStep"),
     h("h1", { class: "huge" }, `See you ${days === 1 ? "tomorrow" : `on ${days < 7 ? when.toLocaleDateString("en-IN", { weekday: "long" }) : dateWords(m.dayKey(when))}`}.`),
@@ -264,6 +303,8 @@ function showBought(d) {
   ground("aqua", checkFan.ray);
   checkFan.mood("buy");
   checkFan.set(d.price);
+  play.chord("buy");
+  world.rain(40);
   setTimeout(() => checkFan.set(0, { exit: "fly" }), calm() ? 0 : 500);
   swap($("#checkStep"), h("h1", { class: "huge" }, "Enjoy it."),
     h("p", { class: "lead" }, `${rupees(d.price)} is logged under today. In a week ${ray()} will ask whether it was worth it, so your next answer gets sharper.`),
@@ -471,6 +512,7 @@ function logText(text) {
   const e = { id: store.uid(), kind: p.kind, name: p.name, amount: p.amount, cat: p.kind === "spend" ? m.guessCat(p.name) : "other", day: m.addDays(today(), p.offset), at: Date.now() };
   newest = e.id;
   navigator.vibrate?.(12);
+  if (p.kind === "income") { play.coin(3); world.rain(16); }
   act(p.kind === "income" ? `${rupees(p.amount)} added to your month` : `${p.name}, ${rupees(p.amount)}${p.offset ? ", yesterday" : ""}`, (s) => { s.entries.push(e); });
   return true;
 }
@@ -594,6 +636,13 @@ function goalForm() {
 
 const GOAL_NOTES = [200, 50, 100, 20, 500, 10];
 
+function cheer(id, n) {
+  const g = S().goals.find((x) => x.id === id);
+  if (!g || n <= 0) { play.away(); return; }
+  play.print();
+  if (m.saved(g) < g.target && m.saved(g) + n >= g.target) setTimeout(() => { play.win(); world.rain(70); }, 700);
+}
+
 function renderGoals() {
   const s = S();
   const top = $("#goalsTop");
@@ -623,7 +672,7 @@ function renderGoals() {
 function goalCard(g, i) {
   const look = NOTE_LOOK[GOAL_NOTES[i % GOAL_NOTES.length]];
   const other = h("input", { inputmode: "numeric", placeholder: "Amount", "aria-label": `Amount to add to ${g.name}`, maxlength: 9 });
-  const put = (n) => act(n > 0 ? `${rupees(n)} added to ${g.name}` : `${rupees(-n)} taken out of ${g.name}`, (s) => addTo(s, g.id, n));
+  const put = (n) => { cheer(g.id, n); act(n > 0 ? `${rupees(n)} added to ${g.name}` : `${rupees(-n)} taken out of ${g.name}`, (s) => addTo(s, g.id, n)); };
   const read = (sign) => { const n = digits(other.value); if (!n) return wrong(other); other.value = ""; put(sign * n); };
   const range = h("input", { type: "range", class: "pace", "aria-label": `Monthly saving for ${g.name}`, oninput: () => {
     const now = S().goals.find((x) => x.id === g.id);
@@ -749,6 +798,12 @@ function renderAsk(code) {
 
 /* ---------- settings ---------- */
 
+function welcome(state) {
+  if (!state?.profile) return;
+  toast(you() ? `Welcome back, ${you()}` : "You’re signed in");
+  rayOnScreen()?.closest(".fan") && setTimeout(() => todayFan.root.offsetWidth && todayFan.say(`${you() || "Hey"}! You’re back.`), 700);
+}
+
 function openSettings() {
   const s = S();
   const box = $("#settings");
@@ -757,6 +812,11 @@ function openSettings() {
   const field = (label, control) => h("label", { class: "field" }, label, control);
   const kids = [h("div", { class: "panel-top" }, h("h2", { id: "settingsTitle" }, "Settings"), h("button", { type: "button", class: "x", "aria-label": "Close settings", onclick: close }, "×"))];
 
+  if (hasCloud) {
+    const a = account();
+    kids.push(h("h3", {}, "Account"), h("p", {}, a.on ? `${a.email}. ${statusLine()}` : "Sign in and your Pryzm follows you to every phone."),
+      h("div", { class: "row" }, a.on ? btn("Manage account", () => { close(); openAccount(); }, "btn--small") : [btn("Create an account", () => { close(); openAccount({ isNew: true, onin: welcome }); }, "btn--small btn--main"), btn("Sign in", () => { close(); openAccount({ onin: welcome }); }, "btn--small")]));
+  }
   kids.push(h("h3", {}, you() ? `${you()} and ${ray()}` : `You and ${ray()}`), h("p", {}, `Your name, what you do, what tempts you, and how ${ray()} looks.`),
     h("div", { class: "row" }, h("a", { class: "btn btn--small", href: "#hello", onclick: close }, you() ? "Change these" : "Make it yours"), btn("Play the opening again", () => { close(); playAgain(you()); }, "btn--small")));
 
@@ -794,14 +854,14 @@ function openSettings() {
       close();
     } catch { toast("That file isn’t a Pryzm backup"); }
   } });
-  kids.push(h("h3", {}, "Your data"), h("p", {}, "It lives only in this browser. Keep a backup if it matters to you."),
+  kids.push(h("h3", {}, "Your data"), h("p", {}, account().on ? "Saved in this browser and in your account." : "It lives only in this browser. Keep a backup if it matters to you."),
     h("div", { class: "row" },
       btn("Download a backup", () => saveFile(new Blob([JSON.stringify(s)], { type: "application/json" }), `pryzm-backup-${today()}.json`), "btn--small"),
       btn("Open a backup", () => file.click(), "btn--small"),
       btn("Spreadsheet of spends", downloadSheet, "btn--small")), file,
     h("div", { class: "row" }, quiet("Erase everything", (e) => {
       const b = e.currentTarget;
-      if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to erase everything for good"; return; }
+      if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = account().on ? "Tap again to erase it all, on every phone" : "Tap again to erase everything for good"; return; }
       close();
       store.erase();
       Object.assign(check, { step: "price", ...example() });
@@ -826,7 +886,8 @@ const OLD_LINKS = { dashboard: "today", onboard: "today", "buy-check": "check", 
 let view = null;
 let goingTo = "";
 
-function leaveHello() {
+function leaveHello(how) {
+  if (how === "back") setTimeout(() => welcome(S()), 900);
   const next = S().plan ? "today" : "check";
   Object.assign(check, { step: "price", ...example() });
   showPrice();
@@ -850,14 +911,18 @@ function route() {
   document.querySelectorAll(".view").forEach((v) => { v.hidden = v.id !== `view-${name}`; });
   document.querySelectorAll("[data-tab]").forEach((a) => (a.dataset.tab === name ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   document.title = { hello: "Meet Ray | Pryzm", check: "Should I buy this? Pryzm helps you decide", today: "Today | Pryzm", goals: "Goals | Pryzm", month: "Month | Pryzm", ask: "A friend needs your opinion | Pryzm", privacy: "Privacy and terms | Pryzm" }[name];
-  if (moved) scrollTo(0, 0);
+  if (moved) {
+    scrollTo(0, 0);
+    const v = $(`#view-${name}`);
+    v.classList.remove("is-arriving"); void v.offsetWidth; v.classList.add("is-arriving");
+  }
   if (name === "check") {
-    if (moved && check.step === "done") restart(example().item, example().price);
-    else ground(check.step === "verdict" ? { buy: "aqua", wait: "marigold", skip: "pink" }[check.result.verdict] : "marigold");
+    if (moved && check.step !== "price" && check.step !== "verdict") restart(example().item, example().price);
+    else ground(check.step === "verdict" ? { buy: "aqua", wait: "marigold", skip: "pink" }[check.result.verdict] : "marigold", null, { how: moved ? "fly" : "fade" });
   } else if (name === "hello") {
     $("#skipHello").textContent = !isNew && !S().profile.skipped ? "Cancel" : "Skip setup";
     if (moved) startHello({ edit: !isNew && !S().profile.skipped, onDone: leaveHello });
-  } else ground({ today: "aqua", goals: "lavender", month: "ink", ask: "marigold", privacy: "paper" }[name]);
+  } else ground({ today: "aqua", goals: "lavender", month: "ink", ask: "marigold", privacy: "paper" }[name], null, { how: moved ? "fly" : "fade" });
   if (name === "ask") renderAsk(code);
   render(moved);
 }
@@ -866,7 +931,11 @@ const rayOnScreen = () => [...document.querySelectorAll(".fan .ray")].find((r) =
 
 function render(moved = false) {
   badge();
-  if (view !== "hello") dressRay(S().profile?.ray);
+  if (view !== "hello") {
+    const look = S().profile?.ray;
+    dressRay(look);
+    if (world.ready && (world.look.color !== rayLook().color || world.look.wear !== rayLook().wear)) world.dress(rayLook());
+  }
   if (view === "check") renderCheckBelow();
   if (view === "today") renderToday();
   if (view === "goals") renderGoals();
@@ -878,6 +947,13 @@ function render(moved = false) {
 printRosette();
 dressRay(S().profile?.ray);
 $("#brandRay").append(drawRay());
+$("#openSettings").before(soundButton());
+// The sky takes a moment to load; the page works without it, and it settles in behind.
+world.start($("#world")).then(() => {
+  world.dress(rayLook());
+  world.stay(document.documentElement.classList.contains("in-sky") ? $("#sky").dataset.time : place());
+  document.documentElement.classList.add("has-world");
+}).catch(() => {});
 checkFan = new Fan($("#checkFan"));
 todayFan = new Fan($("#todayFan"));
 showPrice();
@@ -889,6 +965,10 @@ store.onChange(() => {
 });
 $("#openSettings").addEventListener("click", openSettings);
 $("#skipHello").addEventListener("click", skipHello);
+$("#account").addEventListener("click", (e) => { if (e.target === e.currentTarget && !e.currentTarget.classList.contains("is-busy")) e.currentTarget.close(); });
+document.querySelectorAll("[data-cloud]").forEach((el) => { el.hidden = (el.dataset.cloud === "yes") !== hasCloud; });
+onCloud(() => { $("#footSay").textContent = account().on ? "Saved in this browser and in your account." : "Pryzm keeps everything in this browser."; });
+resume();
 $("#settings").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 addEventListener("hashchange", route);
 route();

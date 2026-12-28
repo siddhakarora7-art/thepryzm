@@ -26,6 +26,7 @@
 </head>
 <body data-view="check">
 <a class="skip" href="#main">Skip to the page</a>
+<canvas id="world" aria-hidden="true"></canvas>
 <div class="flood" id="flood" aria-hidden="true"></div>
 <div class="sky" id="sky" role="dialog" aria-modal="true" aria-label="Welcome to Pryzm" tabindex="-1" hidden></div>
 
@@ -80,8 +81,13 @@
     <div class="plane plane--one wrap"><div class="copy"><h1 class="huge">Your money is your business.</h1></div></div>
     <div class="sheet"><div class="wrap prose">
       <h2>Where your numbers are kept</h2>
-      <p>Everything you type into Pryzm, your name included, is saved in this browser, on this device. There is no account and no Pryzm server that receives it. We can’t see it, sell it or lose it.</p>
-      <p>That also means we can’t recover it. If you clear your browser data or change phones, it goes. Settings has a backup you can download and open somewhere else.</p>
+      <p data-cloud="no">Everything you type into Pryzm, your name included, is saved in this browser, on this device. There is no account and no Pryzm server that receives it. We can’t see it, sell it or lose it.</p>
+      <p data-cloud="no">That also means we can’t recover it. If you clear your browser data or change phones, it goes. Settings has a backup you can download and open somewhere else.</p>
+      <p data-cloud="yes" hidden>Everything you type into Pryzm, your name included, is saved in this browser, on this device. If you never make an account, that’s the only place it is. We can’t see it or recover it, so keep a backup from Settings if it matters.</p>
+      <h2 data-cloud="yes" hidden>If you make an account</h2>
+      <p data-cloud="yes" hidden>Your email address and a copy of your Pryzm are stored with Google Firebase, so it can appear on your other devices. If you sign in with Google, we also receive the name on your Google account. We never see your password.</p>
+      <p data-cloud="yes" hidden>Each account can only open its own copy. We use it to run Pryzm for you, and we don’t sell it or show it to advertisers. It is not end-to-end encrypted, so the person who runs Pryzm could technically open it, for example to fix a problem you ask about.</p>
+      <p data-cloud="yes" hidden>You can delete your account and its copy at any time in Settings, under Manage account. If you’re under 18, ask a parent before you make one.</p>
       <h2>What leaves your device</h2>
       <p>Only what you choose to send. “Ask a friend” puts the item and its price inside the link. “Remind me” hands the item to your calendar. Pictures you make are drawn on your device and go only where you share them.</p>
       <p>The page itself is hosted by Vercel. Like any web host, it handles ordinary visit details such as your IP address in order to send you the page.</p>
@@ -95,12 +101,13 @@
 </main>
 
 <footer class="foot"><div class="wrap">
-  <span>Pryzm keeps everything in this browser.</span>
+  <span id="footSay">Pryzm keeps everything in this browser.</span>
   <a href="#privacy">Privacy and terms</a>
   <a href="mailto:thepryzm.helpline@gmail.com?subject=Pryzm%20feedback">Send feedback</a>
 </div></footer>
 
 <dialog class="panel" id="settings" aria-labelledby="settingsTitle"></dialog>
+<dialog class="account" id="account" aria-labelledby="accountTitle"></dialog>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 </body>
 </html>

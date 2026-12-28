@@ -1,6 +1,6 @@
 // Small helpers for building page elements. Text always goes in as text, never as HTML.
 
-const SVG = new Set(["svg", "path", "g", "polygon", "ellipse", "circle", "rect", "line", "text", "tspan", "defs", "clipPath", "use", "symbol", "title"]);
+const SVG = new Set(["svg", "path", "g", "polygon", "ellipse", "circle", "rect", "line", "text", "tspan", "defs", "clipPath", "use", "symbol", "title", "animateMotion"]);
 
 export function h(tag, props = {}, ...kids) {
   const el = SVG.has(tag) ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
@@ -40,4 +40,19 @@ export function countTo(el, to, format) {
     rec.now = Math.round(from + (to - from) * t);
     el.textContent = format(rec.now);
   });
+}
+
+// Words that light up one after another.
+export const lit = (text, delay = 0, gap = 105) => text.split("\n").flatMap((line, l, all) => {
+  const before = all.slice(0, l).join(" ").split(" ").filter(Boolean).length;
+  const words = line.split(" ").map((w, i) => h("span", { class: "word", vars: { "--d": `${delay + (before + i) * gap}ms` } }, w));
+  return [...words.flatMap((w, i) => (i < words.length - 1 ? [w, " "] : [w])), l < all.length - 1 && h("br")];
+}).filter(Boolean);
+
+// Give a plain heading that entrance. Headings with fields in them are left alone.
+export function kinetic(title, cls = "") {
+  if (!title || title.children.length || calm()) return;
+  const text = title.textContent;
+  title.replaceChildren(...lit(text, cls ? 60 : 40, cls ? 90 : 45));
+  if (cls) title.classList.add(cls);
 }
