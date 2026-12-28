@@ -1,17 +1,23 @@
 import { openAccount, statusLine } from "./account.js";
 import { account, hasCloud, onCloud, resume } from "./cloud.js";
 import { $, h, calm, countTo, kinetic } from "./dom.js";
+import { daresPanel, judgeDare, onDare } from "./dares.js";
+import { decodeOwe, wrap } from "./extras.js";
 import { Fan, NOTE_LOOK, engraving, pocketWords, printRosette } from "./fan.js";
 import { skipHello, startHello } from "./hello.js";
+import { arrive, inApp, openOutside, outside } from "./inapp.js";
 import { playAgain, sayHello } from "./opening.js";
 import { drawRay, dressRay, rayLook } from "./ray.js";
 import * as m from "./money.js";
 import { play, soundButton } from "./sound.js";
+import { makeSplit, openSplit, owedList, oweScreen, parseSplit } from "./split.js";
 import * as store from "./store.js";
+import { whatIf } from "./whatif.js";
+import { playMonth } from "./wrapped.js";
 import { middleOf, world } from "./world.js";
 import { drawMonth } from "./prism.js";
 import { blank, billRows, btn, cap, dateWords, dayPicker, digits, ground, grow, main, money, ordinal, place, plural, quiet, wrong } from "./ui.js";
-import { keptStory, monthStory, saveFile, share } from "./story.js";
+import { keptStory, monthStory, saveFile, share, wrappedStory } from "./story.js";
 
 const { rupees } = m;
 const SITE = "https://www.thepryzm.in/";
@@ -329,8 +335,7 @@ function remind(d) {
   }
   const esc = (t) => t.replace(/[\\;,]/g, "\\$&").replace(/\r?\n/g, " ");
   const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Pryzm//EN", "BEGIN:VEVENT", `UID:${d.id}@thepryzm.in`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`, `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc(details)}`, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(title)}`, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
-  saveFile(new Blob([ics], { type: "text/calendar" }), "pryzm-reminder.ics");
-  toast("Open the file to add it to your calendar");
+  if (saveFile(new Blob([ics], { type: "text/calendar" }), "pryzm-reminder.ics")) toast("Open the file to add it to your calendar");
 }
 
 async function askFriend() {
@@ -346,7 +351,7 @@ async function makePicture(button, draw, name) {
   button.disabled = true;
   try {
     const how = await share(await draw(), name);
-    if (how === "saved") toast("Picture saved to your downloads");
+    if (how === "sent") toast("Look for the picture in your downloads");
   } catch {
     toast("The picture couldn’t be made in this browser");
   } finally {
@@ -469,6 +474,7 @@ function showSetup() {
 }
 
 function renderToday() {
+  judgeDare();
   const s = S();
   badge();
   if (!s.plan) {
@@ -500,10 +506,13 @@ function buildToday(top) {
     h("p", { class: "lead", id: "leftLine" }),
     h("form", { class: "quick", onsubmit: (e) => { e.preventDefault(); if (logText(input.value)) input.value = ""; else wrong(input); } }, input, h("button", { class: "btn btn--main", type: "submit" }, "Add")),
     h("div", { class: "chips", id: "recent" }),
-    h("p", { style: "margin-top:12px" }, "Got money? Type “+500 papa”. Forgot one? “yesterday auto 60”.")));
+    h("p", { style: "margin-top:12px" }, "Got money? Type “+500 papa”. With friends? “pizza 840 with Rahul, Aman”."),
+    h("div", { class: "row", style: "margin-top:14px" }, btn("Split a bill", () => openSplit(act), "btn--small"))));
 }
 
 function logText(text) {
+  const split = parseSplit(text);
+  if (split) { makeSplit(split, act); return true; }
   const p = m.parseQuick(text);
   if (!p) {
     toast("Add what it was and how much, like “chai 20”");
@@ -553,8 +562,10 @@ function renderTodayBelow() {
   const most = Math.max(1, ...week.map((w) => w.amount));
   const run = m.streak(s, day);
   const nothingYet = !entries.length && !s.quiet.includes(day);
+  if (inApp) prompts.unshift(h("div", { class: "prompt prompt--move" }, h("p", {}, h("b", {}, `Take this with you to ${outside}`), `Right now it’s saved inside ${inApp}, so it won’t be there when you open ${outside}.`), h("div", { class: "row" }, btn(`Open in ${outside}`, openOutside, "btn--small btn--main"))));
   $("#todayBelow").replaceChildren(h("div", { class: "wrap stack" },
     prompts.length > 0 && h("div", { class: "prompts" }, prompts),
+    onDare() && daresPanel(act),
     h("div", { class: "split" },
       h("div", {}, h("h2", {}, "Today so far"),
         entries.length > 0 && h("ul", { class: "lines" }, entries.map(entryLine)),
@@ -566,7 +577,9 @@ function renderTodayBelow() {
           h("span", { "aria-hidden": "true" }, w.amount ? short(w.amount) : ""),
           h("span", { class: "col", "aria-hidden": "true" }, w.amount > 0 && h("i", { vars: { "--h": (w.amount / most).toFixed(3), "--i": i } })),
           h("span", { "aria-hidden": "true" }, m.toDate(w.day).toLocaleDateString("en-IN", { weekday: "narrow" }))))),
-        run > 1 && h("p", { style: "margin-top:16px;font-weight:650" }, `You’ve kept track ${plural(run, "day")} in a row.`)))));
+        run > 1 && h("p", { style: "margin-top:16px;font-weight:650" }, `You’ve kept track ${plural(run, "day")} in a row.`))),
+    owedList(act),
+    !onDare() && daresPanel(act)));
   newest = null;
 }
 
@@ -741,13 +754,15 @@ function renderMonth(animate = true) {
   const last = m.addDays(c.end, -1);
   const label = `${dateWords(c.start)} to ${dateWords(last)}`;
   const go = (n) => { monthsBack += n; renderMonth(); };
+  const facts = wrap(s, c);
   top.replaceChildren(h("div", {},
     h("div", { class: "switch" },
       h("button", { type: "button", "aria-label": "Earlier month", disabled: c.start <= firstDay(), onclick: () => go(1) }, "‹"),
       h("button", { type: "button", "aria-label": "Later month", disabled: monthsBack === 0, onclick: () => go(-1) }, "›"),
       h("span", {}, label)),
     h("h1", { class: "huge" }, `${rupees(split.spent)} spent.`),
-    h("p", { class: "lead" }, split.left < 0 ? `With bills and goals, that’s ${rupees(-split.left)} more than came in.` : `${rupees(split.left)} of ${rupees(split.income)} is still yours.`)));
+    h("p", { class: "lead" }, split.left < 0 ? `With bills and goals, that’s ${rupees(-split.left)} more than came in.` : `${rupees(split.left)} of ${rupees(split.income)} is still yours.`),
+    facts && h("div", { class: "row" }, main("Play my month", () => playMonth(facts, { name: you(), rayName: ray(), title: label, onshare: (b, said) => makePicture(b, () => wrappedStory({ w: facts, said, rayName: ray() }), "pryzm-my-month") })))));
   if (split.parts.length) drawMonth(chart, split, { animate }); else chart.replaceChildren();
 
   const inMonth = (d) => { const k = m.dayKey(new Date(d.decided || d.at)); return k >= c.start && k < c.end; };
@@ -794,6 +809,15 @@ function renderAsk(code) {
     h("h1", { class: "huge ask" }, `Your friend wants to buy ${q.item} for ${rupees(q.price)}. Should they?`),
     h("p", { class: "lead" }, `That’s ${pocketWords(q.price)} out of their pocket.`),
     h("div", { class: "row" }, main("Buy it", () => reply("Buy", "buy", "aqua")), btn("Wait on it", () => reply("Wait on", "wait", "marigold")), btn("Skip it", () => reply("Skip", "skip", "pink")))));
+}
+
+let oweFan;
+function renderOwe(code) {
+  const q = decodeOwe(code);
+  if (!q) { location.replace("#check"); return; }
+  oweFan ||= new Fan($("#oweFan"));
+  oweFan.set(q.amount);
+  $("#oweTop").replaceChildren(oweScreen(q, toast));
 }
 
 /* ---------- settings ---------- */
@@ -900,17 +924,24 @@ function route() {
   let name = location.hash.slice(1);
   let code = null;
   if (name.startsWith("ask=")) { code = name.slice(4); name = "ask"; }
+  if (name.startsWith("owe=")) { code = name.slice(4); name = "owe"; }
+  if (name.startsWith("carry=")) {
+    const got = arrive(name.slice(6));
+    name = "today";
+    history.replaceState(null, "", "#today");
+    setTimeout(() => toast({ ok: "Everything came with you", busy: "This browser already has a Pryzm, so the link was left out", bad: "That link was incomplete. Copy it again." }[got]), 600);
+  }
   name = OLD_LINKS[name] || name;
   // New here: Ray says hello first, then you land where you were going.
   const isNew = !S().profile;
-  if (isNew && !["ask", "privacy"].includes(name)) { if (name !== "hello") goingTo = name; name = "hello"; }
-  if (!["hello", "check", "today", "goals", "month", "ask", "privacy"].includes(name)) name = view || (S().plan && !name ? "today" : "check");
+  if (isNew && !["ask", "owe", "privacy"].includes(name)) { if (name !== "hello") goingTo = name; name = "hello"; }
+  if (!["hello", "check", "today", "goals", "month", "ask", "owe", "privacy"].includes(name)) name = view || (S().plan && !name ? "today" : "check");
   const moved = view !== name;
   view = name;
   document.body.dataset.view = name;
   document.querySelectorAll(".view").forEach((v) => { v.hidden = v.id !== `view-${name}`; });
   document.querySelectorAll("[data-tab]").forEach((a) => (a.dataset.tab === name ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
-  document.title = { hello: "Meet Ray | Pryzm", check: "Should I buy this? Pryzm helps you decide", today: "Today | Pryzm", goals: "Goals | Pryzm", month: "Month | Pryzm", ask: "A friend needs your opinion | Pryzm", privacy: "Privacy and terms | Pryzm" }[name];
+  document.title = { hello: "Meet Ray | Pryzm", check: "Should I buy this? Pryzm helps you decide", today: "Today | Pryzm", goals: "Goals | Pryzm", month: "Month | Pryzm", ask: "A friend needs your opinion | Pryzm", owe: "Your share | Pryzm", privacy: "Privacy and terms | Pryzm" }[name];
   if (moved) {
     scrollTo(0, 0);
     const v = $(`#view-${name}`);
@@ -922,8 +953,9 @@ function route() {
   } else if (name === "hello") {
     $("#skipHello").textContent = !isNew && !S().profile.skipped ? "Cancel" : "Skip setup";
     if (moved) startHello({ edit: !isNew && !S().profile.skipped, onDone: leaveHello });
-  } else ground({ today: "aqua", goals: "lavender", month: "ink", ask: "marigold", privacy: "paper" }[name], null, { how: moved ? "fly" : "fade" });
+  } else ground({ today: "aqua", goals: "lavender", month: "ink", ask: "marigold", owe: "aqua", privacy: "paper" }[name], null, { how: moved ? "fly" : "fade" });
   if (name === "ask") renderAsk(code);
+  if (name === "owe") renderOwe(code);
   render(moved);
 }
 
@@ -938,7 +970,12 @@ function render(moved = false) {
   }
   if (view === "check") renderCheckBelow();
   if (view === "today") renderToday();
-  if (view === "goals") renderGoals();
+  if (view === "goals") {
+    renderGoals();
+    const more = whatIf(act);
+    $("#whatIf").hidden = !more;
+    $("#whatIf").replaceChildren(...(more ? [more] : []));
+  }
   if (view === "month") { if (moved === true) monthsBack = 0; renderMonth(moved === true); }
 }
 
@@ -965,6 +1002,7 @@ store.onChange(() => {
 });
 $("#openSettings").addEventListener("click", openSettings);
 $("#skipHello").addEventListener("click", skipHello);
+$("#card").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 $("#account").addEventListener("click", (e) => { if (e.target === e.currentTarget && !e.currentTarget.classList.contains("is-busy")) e.currentTarget.close(); });
 document.querySelectorAll("[data-cloud]").forEach((el) => { el.hidden = (el.dataset.cloud === "yes") !== hasCloud; });
 onCloud(() => { $("#footSay").textContent = account().on ? "Saved in this browser and in your account." : "Pryzm keeps everything in this browser."; });

@@ -1,5 +1,6 @@
 // Pictures sized for an Instagram story. Drawn on the phone, sent nowhere.
 import { NOTE_LOOK } from "./fan.js";
+import { cantSave, inApp, showPicture } from "./inapp.js";
 import { COLORS, WEAR, rayLook } from "./ray.js";
 import { bare, breakInto, rupees } from "./money.js";
 import { BAND, layout, percent } from "./prism.js";
@@ -144,21 +145,56 @@ export async function monthStory({ split, label }) {
   return canvas;
 }
 
+// Counts and percentages only: nothing here says how much money anyone has.
+export async function wrappedStory({ w, said, rayName }) {
+  await ready();
+  const [canvas, c] = base(INK);
+  c.fillStyle = "#fff";
+  type(c, 118);
+  let y = lines(c, `My month, according to ${rayName}.`, 90, 330, 900, 118) + 26;
+  const facts = [`${Math.round(w.top.share * 100)}% ${w.top.name.toLowerCase()}`, w.often && `${w.often.times} × ${w.often.name.toLowerCase()}`, w.quiet > 0 && `${w.quiet} ${w.quiet === 1 ? "day" : "days"} of spending nothing`, w.won > 0 && `${w.won} ${w.won === 1 ? "dare" : "dares"} won`].filter(Boolean);
+  const tint = ["#FFB52E", "#74D3E2", "#C0B3EF", "#F58DBD"];
+  type(c, 68, 700);
+  facts.forEach((f, i) => { c.fillStyle = tint[i]; c.fillText(f, 90, y + 40 + i * 92); });
+  y += 40 + facts.length * 92 + 20;
+  c.fillStyle = "#fff";
+  type(c, 74);
+  const size = 74;
+  const probe = said.split(" ");
+  let line = ""; const rows = [];
+  for (const word of probe) { const next = line ? `${line} ${word}` : word; if (c.measureText(next).width > 760 && line) { rows.push(line); line = word; } else line = next; }
+  rows.push(line);
+  const top = Math.max(y + 10, 1210 - rows.length * 78);
+  const tall = rows.length * 78 + 84;
+  c.beginPath(); c.roundRect(90, top, 900, tall, 40); c.fillStyle = "#fff"; c.fill();
+  c.beginPath(); c.moveTo(300, top + tall - 4); c.lineTo(400, top + tall - 4); c.lineTo(330, top + tall + 62); c.fill();
+  c.fillStyle = INK;
+  rows.forEach((r, i) => c.fillText(r, 140, top + 42 + size + i * 78 - 10));
+  ray(c, 130, 1400, 2.9, "happy", "#fff");
+  c.fillStyle = "#fff";
+  type(c, 46, 700);
+  c.fillText("Get roasted at thepryzm.in", 90, 1800);
+  return canvas;
+}
+
 export async function share(canvas, name) {
+  if (inApp) { showPicture(canvas); return "shown"; }
   const blob = await new Promise((ok) => canvas.toBlob(ok, "image/png"));
   const file = new File([blob], `${name}.png`, { type: "image/png" });
   if (navigator.canShare?.({ files: [file] }) && matchMedia("(pointer: coarse)").matches) {
     try { await navigator.share({ files: [file] }); return "shared"; } catch (e) { if (e.name === "AbortError") return "cancelled"; }
   }
   saveFile(blob, `${name}.png`);
-  return "saved";
+  return "sent";
 }
 
 export function saveFile(blob, name) {
+  if (inApp) { cantSave(); return false; }
   const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement("a"), { href: url, download: name });
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return true;
 }

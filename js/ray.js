@@ -11,6 +11,7 @@ export const COLORS = {
   pink: ["#F58DBD", "#E56DA6", "Pink"],
   lime: ["#DDE46A", "#C2CB3F", "Lime"],
   marigold: ["#FFC65C", "#F0A92B", "Marigold"],
+  gold: ["#FFE27A", "#D9A400", "Golden"], // Won with dares.
 };
 
 const petals = (cx, cy, r, n) => {
@@ -55,6 +56,30 @@ export const WEAR = {
     parts: [
       { d: petals(37, 38, 10, 8), fill: "#FF9F1C", line: INK, w: 3 },
       { d: petals(37, 38, 4.6, 5), fill: "#FFC04D" },
+    ],
+  },
+  // The rest are prizes for winning dares.
+  crown: {
+    label: "Crown",
+    parts: [
+      { d: "M37 37L33 9l15 13L60 1l12 21L87 9l-4 28z", fill: "#FFC83D", line: INK, w: 5 },
+      { d: "M60 26m-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0z", fill: "#F58DBD", line: INK, w: 2.5 },
+    ],
+  },
+  helmet: {
+    label: "Space helmet",
+    parts: [
+      { d: "M60 4a49 49 0 1 1 0 98a49 49 0 1 1 0-98z", fill: "rgba(190,235,245,.26)", line: INK, w: 6 },
+      { d: "M27 38a38 38 0 0 1 18-20", line: "#FFFFFF", w: 5 },
+      { d: "M18 88h84a5 5 0 0 1 5 5v7a5 5 0 0 1-5 5H18a5 5 0 0 1-5-5v-7a5 5 0 0 1 5-5z", fill: "#FFFFFF", line: INK, w: 5 },
+      { d: "M88 96.5h8", line: "#F58DBD", w: 6 },
+    ],
+  },
+  halo: {
+    label: "Halo",
+    parts: [
+      { d: "M32 -3a28 7.5 0 1 0 56 0a28 7.5 0 1 0-56 0z", line: INK, w: 10 },
+      { d: "M32 -3a28 7.5 0 1 0 56 0a28 7.5 0 1 0-56 0z", line: "#FFD84D", w: 5 },
     ],
   },
 };

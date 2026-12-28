@@ -66,6 +66,7 @@
   <section class="view" id="view-goals" aria-label="Goals" hidden>
     <div class="plane plane--one wrap"><div class="copy" id="goalsTop"></div></div>
     <div class="sheet" id="goalsBelow"></div>
+    <div class="sheet sheet--more" id="whatIf" hidden></div>
   </section>
   <section class="view" id="view-month" aria-label="Month" hidden>
     <div class="plane plane--one wrap"><div class="copy" id="monthTop"></div><div id="monthChart" class="month-chart"></div></div>
@@ -75,6 +76,12 @@
     <div class="plane wrap">
       <div class="copy" id="askTop"></div>
       <div class="hold"><div id="askFan"></div></div>
+    </div>
+  </section>
+  <section class="view" id="view-owe" aria-label="Your share of a bill" hidden>
+    <div class="plane wrap">
+      <div class="copy" id="oweTop"></div>
+      <div class="hold"><div id="oweFan"></div></div>
     </div>
   </section>
   <section class="view" id="view-privacy" aria-label="Privacy and terms" hidden>
@@ -89,10 +96,11 @@
       <p data-cloud="yes" hidden>Each account can only open its own copy. We use it to run Pryzm for you, and we don’t sell it or show it to advertisers. It is not end-to-end encrypted, so the person who runs Pryzm could technically open it, for example to fix a problem you ask about.</p>
       <p data-cloud="yes" hidden>You can delete your account and its copy at any time in Settings, under Manage account. If you’re under 18, ask a parent before you make one.</p>
       <h2>What leaves your device</h2>
-      <p>Only what you choose to send. “Ask a friend” puts the item and its price inside the link. “Remind me” hands the item to your calendar. Pictures you make are drawn on your device and go only where you share them.</p>
+      <p>Only what you choose to send. “Ask a friend” puts the item and its price inside the link. Asking for a share of a bill puts your name, the bill, the amount and your UPI ID inside the link, so send it only to the people who owe you. Moving out of Instagram’s browser puts your Pryzm inside a link that opens on your own phone. “Remind me” hands the item to your calendar. Pictures you make are drawn on your device and go only where you share them.</p>
       <p>The page itself is hosted by Vercel. Like any web host, it handles ordinary visit details such as your IP address in order to send you the page.</p>
       <h2>Terms</h2>
       <p>Pryzm is a tool for thinking about spending. Its answers follow simple rules applied to what you enter. They are not financial, tax or investment advice, and the decision is always yours. Pryzm is provided as it is, without a warranty.</p>
+      <p>Splitting a bill only works out shares and prepares a payment. The payment itself happens in a UPI app, between you and your friends. Pryzm doesn’t handle it, and can’t check or reverse it.</p>
       <p>The notes on screen are drawings that show denominations. They are not images of Indian currency.</p>
       <h2>Talk to us</h2>
       <p><a href="mailto:thepryzm.helpline@gmail.com">thepryzm.helpline@gmail.com</a></p>
@@ -107,6 +115,7 @@
 </div></footer>
 
 <dialog class="panel" id="settings" aria-labelledby="settingsTitle"></dialog>
+<dialog class="account" id="card" aria-labelledby="cardTitle"></dialog>
 <dialog class="account" id="account" aria-labelledby="accountTitle"></dialog>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 </body>

@@ -12,6 +12,7 @@ export const BAND = {
   fun: "#8E78D8",
   health: "#C2703A",
   other: "#6F8A83",
+  lent: "#5FA99C",
   goals: "#FFFFFF",
   left: "none",
 };

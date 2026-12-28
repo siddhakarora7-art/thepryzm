@@ -1,11 +1,12 @@
 // Everything a person enters lives in this browser and nowhere else.
 import { CATS, LIVES, WEAK, dayKey, fromOldState } from "./money.js";
+import { DARES, isUpi } from "./extras.js";
 import { COLORS, WEAR } from "./ray.js";
 import { merge, stamp } from "./sync.js";
 
 const KEY = "pryzm.v2";
 const OLD_KEY = "pryzmUserStateV1";
-const empty = () => ({ v: 2, plan: null, profile: null, hint: { income: 0, name: "", ray: "" }, entries: [], goals: [], decisions: [], quiet: [], gone: {}, when: {} });
+const empty = () => ({ v: 2, plan: null, profile: null, hint: { income: 0, name: "", ray: "" }, entries: [], goals: [], decisions: [], quiet: [], splits: [], dares: [], upi: "", gone: {}, when: {} });
 
 const listeners = new Set();
 export const onChange = (fn) => listeners.add(fn);
@@ -54,9 +55,12 @@ export function clean(raw) {
     worth: typeof d.worth === "boolean" ? d.worth : null, answers: d.answers && typeof d.answers === "object" ? { use: text(d.answers.use, 8), have: text(d.answers.have, 8), since: text(d.answers.since, 8), why: text(d.answers.why, 8) } : {},
   }));
   s.quiet = (Array.isArray(raw.quiet) ? raw.quiet : []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  s.splits = list(raw.splits).map((x) => ({ id: text(x.id), name: name(x.name, 40), total: Math.max(0, num(x.total)), day: day(x.day), at: num(x.at), m: num(x.m), people: list(x.people).slice(0, 12).map((p) => ({ name: name(p.name, 24), share: Math.max(0, num(p.share)), ...(p.paid === true ? { paid: true } : {}) })) }));
+  s.dares = list(raw.dares).filter((d) => Object.hasOwn(DARES, d.key ?? "")).map((d) => ({ id: text(d.id), key: d.key, weak: Object.hasOwn(WEAK, d.weak ?? "") ? d.weak : null, start: day(d.start), end: d.end ? day(d.end) : null, at: num(d.at), m: num(d.m), status: ["on", "won", "lost", "quit"].includes(d.status) ? d.status : "quit" }));
+  s.upi = isUpi(raw.upi) ? String(raw.upi).trim() : "";
   const times = (x, ok) => Object.fromEntries(Object.entries(x && typeof x === "object" ? x : {}).filter(([k, t]) => ok(k) && Number.isFinite(t)));
   s.gone = times(raw.gone, (k) => k.length < 80);
-  s.when = times(raw.when, (k) => k === "plan" || k === "profile");
+  s.when = times(raw.when, (k) => ["plan", "profile", "upi"].includes(k));
   return s;
 }
 

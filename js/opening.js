@@ -20,6 +20,7 @@ function open(...kids) {
   $(".bar").inert = true; $("#main").inert = true;
   box.className = "sky";
   box.dataset.time = time();
+  root.dataset.sky = time();
   box.replaceChildren(h("div", { class: "sky-say", role: "status" }), ...kids);
   box.hidden = false;
   theme(time());
@@ -30,6 +31,7 @@ function open(...kids) {
 function shut() {
   const box = $("#sky");
   root.classList.remove("in-sky");
+  delete root.dataset.sky;
   $(".bar").inert = false; $("#main").inert = false;
   world.gate = 0;
   box.classList.add("is-fading");

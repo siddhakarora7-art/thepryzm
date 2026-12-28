@@ -2,7 +2,9 @@
 import { openAccount } from "./account.js";
 import { account, hasCloud } from "./cloud.js";
 import { $, calm, countTo, h, kinetic } from "./dom.js";
+import { lockedUntil } from "./extras.js";
 import { Fan } from "./fan.js";
+import { inApp, openOutside, outside } from "./inapp.js";
 import * as m from "./money.js";
 import { COLORS, WEAR, drawRay, dressRay } from "./ray.js";
 import { FILM_NOTES, askInTheSky, leaveSky, markSeen } from "./opening.js";
@@ -141,7 +143,10 @@ function askRay() {
   const title = h("span", {}, draft.ray.name);
   const input = blank({ label: "Name your prism", value: draft.ray.name, placeholder: "Ray", max: 16, oninput: () => { draft.ray.name = input.value.trim() || "Ray"; title.textContent = draft.ray.name; hold(); } });
   const group = (label, key, options) => {
-    const box = h("div", { class: "picks", role: "group", "aria-label": label }, Object.entries(options).map(([value, face]) => h("button", { type: "button", class: "pick", "aria-pressed": String(draft.ray[key] === value), "aria-label": face.label, title: face.label, onclick: (e) => {
+    const box = h("div", { class: "picks", role: "group", "aria-label": label }, Object.entries(options).map(([value, face]) => {
+      const need = lockedUntil(key, value, store.state);
+      if (need) return h("button", { type: "button", class: "pick is-locked", "aria-label": `${face.label}, locked. Win ${plural(need, "dare")} to unlock it`, onclick: () => { play.sad(); fan.say(`Win ${plural(need, "dare")} first!`); } }, face.show, h("small", {}, need === 1 ? "1 win" : `${need} wins`));
+      return h("button", { type: "button", class: "pick", "aria-pressed": String(draft.ray[key] === value), "aria-label": face.label, title: face.label, onclick: (e) => {
       draft.ray[key] = value;
       box.querySelectorAll(".pick").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget)));
       dressRay(draft.ray);
@@ -149,7 +154,8 @@ function askRay() {
       fan.hop();
       play.ray("ooh nice");
       hold();
-    } }, face.show)));
+    } }, face.show);
+    }));
     return box;
   };
   const colors = Object.fromEntries(Object.entries(COLORS).map(([k, [lit, , label]]) => [k, { label, show: h("i", { class: "swatch", vars: { "--c": lit } }) }]));
@@ -286,6 +292,7 @@ function done() {
   $("#helloStep").replaceChildren(h("div", { class: "enter" },
     h("h1", { class: "huge" }, `${you()}, you can spend `, num, " today."),
     h("p", { class: "lead" }, `That makes ${m.rupees(d.leftCycle)} last until ${dateWords(d.cycle.end)}, ${plural(d.daysLeft, "day")} from now. Spend less and tomorrow’s number goes up.`),
-    h("div", { class: "row" }, main("Open my Pryzm", () => finish("done")),
+    inApp && h("p", { class: "account-note" }, `This is saved inside ${inApp} for now. Open it in ${outside} so it’s still here tomorrow. Everything comes with you.`),
+    h("div", { class: "row" }, inApp && main(`Open in ${outside}`, openOutside), (inApp ? btn : main)(inApp ? "Stay here" : "Open my Pryzm", () => finish("done")),
       hasCloud && !account().on && btn("Keep it on every phone", () => openAccount({ isNew: true, onin: () => finish("done") })))));
 }

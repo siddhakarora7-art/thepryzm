@@ -23,6 +23,15 @@ export const btn = (label, onclick, cls = "") => h("button", { type: "button", c
 export const main = (label, onclick) => btn(label, onclick, "btn--main");
 export const quiet = (label, onclick) => h("button", { type: "button", class: "quiet", onclick }, label);
 
+// A small card over the page, for one thing at a time.
+export function card(title, ...kids) {
+  const box = $("#card");
+  box.replaceChildren(h("div", { class: "panel-top" }, h("h2", { id: "cardTitle" }, title), h("button", { type: "button", class: "x", "aria-label": "Close", onclick: () => box.close() }, "×")), ...kids.flat().filter(Boolean));
+  if (!box.open) box.showModal();
+  box.scrollTop = 0;
+  return box;
+}
+
 /* ---------- fields ---------- */
 
 const ruler = h("span", { class: "ruler", "aria-hidden": "true" });

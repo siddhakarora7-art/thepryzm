@@ -102,6 +102,8 @@ function cycleMoney(state, cycle) {
     income: (opening ? opening.amount : plan.income) + extra,
     bills: opening ? 0 : sum(plan.bills || []),
     reserved: sum(goals, (g) => goalReserve(g, cycle, !opening)),
+    // Paid for friends and not back yet: not spent, but not free to use either.
+    lent: sum((state.splits || []).filter(counts).flatMap((s) => s.people.filter((p) => !p.paid)), (p) => p.share),
     spends,
   };
 }
@@ -112,7 +114,7 @@ export function daily(state, today) {
   const c = cycleMoney(state, cycle);
   const spentToday = sum(c.spends.filter((e) => e.day === today));
   const spentBefore = sum(c.spends) - spentToday;
-  const atDawn = c.income - c.bills - c.reserved - spentBefore;
+  const atDawn = c.income - c.bills - c.reserved - c.lent - spentBefore;
   const forToday = Math.floor(Math.max(0, atDawn) / daysLeft);
   const leftCycle = atDawn - spentToday;
   return {
@@ -121,6 +123,7 @@ export function daily(state, today) {
     income: c.income,
     bills: c.bills,
     reserved: c.reserved,
+    lent: c.lent,
     spentToday,
     forToday,
     leftToday: forToday - spentToday,
@@ -138,8 +141,9 @@ export function monthSplit(state, cycle) {
     if (amount) parts.push({ key, name, amount });
   }
   if (c.reserved) parts.push({ key: "goals", name: "Goals", amount: c.reserved });
+  if (c.lent) parts.push({ key: "lent", name: "With friends", amount: c.lent });
   const spent = sum(c.spends);
-  const left = c.income - c.bills - c.reserved - spent;
+  const left = c.income - c.bills - c.reserved - c.lent - spent;
   if (left > 0) parts.push({ key: "left", name: "Not spent", amount: left });
   return { total: Math.max(c.income, sum(parts)), income: c.income, spent, left, parts };
 }

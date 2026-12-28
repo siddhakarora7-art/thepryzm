@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { merge, stamp } from "../js/sync.js";
 
-const empty = () => ({ v: 2, plan: null, profile: null, hint: { income: 0, name: "", ray: "" }, entries: [], goals: [], decisions: [], quiet: [], gone: {}, when: {} });
+const empty = () => ({ v: 2, plan: null, profile: null, hint: { income: 0, name: "", ray: "" }, entries: [], goals: [], decisions: [], quiet: [], splits: [], dares: [], upi: "", gone: {}, when: {} });
 const copy = (x) => JSON.parse(JSON.stringify(x));
 const change = (s, now, fn) => { const next = copy(s); fn(next); return stamp(s, next, now); };
 const spend = (id, amount = 20) => ({ id, name: "Chai", amount, at: Number(id.slice(1)) || 0 });
