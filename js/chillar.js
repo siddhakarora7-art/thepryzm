@@ -16,10 +16,56 @@ const remember = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); }
 
 export const chillarMode = () => mem.mode;
 export function setChillar(mode) {
+  if (mode === "off") { sendAway(); return; }
+  const was = mem.mode;
   mem.mode = mode; mem.shushed = 0; remember();
-  if (mode === "off") { hush(); box.hidden = true; return; }
-  arrive(view);
+  if (was === "off") popOut(); else arrive(view);
+  paint();
   say({ text: mode === "loud" ? "I’M BACK! Did you miss me?" : "Fine. I’ll whisper. Tap me if you need me.", loud: mode === "loud", mood: "happy" });
+}
+
+/* ---------- sending him away, and calling him back ---------- */
+
+let knob; let leaving;
+const paint = () => {
+  if (!knob) return;
+  const off = mem.mode === "off";
+  knob.classList.toggle("is-off", off);
+  knob.setAttribute("aria-label", off ? "Bring Chillar back" : "Hide Chillar");
+  knob.title = off ? "Bring Chillar back" : "Hide Chillar";
+};
+const wake = () => setChillar(mem.last || "loud");
+
+// The coin in the top bar: one tap and he's gone, another and he's back.
+export function chillarButton() {
+  knob = h("button", { type: "button", class: "sound coin-knob", hidden: true, onclick: () => (mem.mode === "off" ? wake() : sendAway()) },
+    h("svg", { viewBox: "-7 0 42 28", "aria-hidden": "true" }, h("path", { class: "k-wing", d: "M4.6 11.5C1.5 5.8-4.6 5.4-5.4 8.2c-.6 2.2 1 3.2 2.4 3.2-1.9.6-2 3-.2 3.7 2.2.9 5.4.5 7.6-.4M23.4 11.5c3.1-5.7 9.2-6.1 10-3.3.6 2.2-1 3.2-2.4 3.2 1.9.6 2 3 .2 3.7-2.2.9-5.4.5-7.6-.4" }), h("circle", { class: "k-body", cx: 14, cy: 14, r: 10.5 }),
+      h("g", { class: "k-awake" }, h("path", { d: "M10.4 11.2v2.4M17.6 11.2v2.4M10 18q4 3 8 0" })),
+      h("g", { class: "k-gone" }, h("path", { d: "M8.8 12.6q1.6 1.5 3.2 0M16 12.6q1.6 1.5 3.2 0M11.5 18.4h5" }))));
+  paint();
+  return knob;
+}
+function atKnob() { const r = knob?.getBoundingClientRect(); const s = size(); return r?.width ? { x: r.left + r.width / 2 - s / 2, y: r.top + r.height / 2 - s / 2 } : { x: innerWidth, y: 0 }; }
+
+function sendAway() {
+  if (mem.mode === "off") return;
+  mem.last = mem.mode; mem.mode = "off"; mem.shushed = 0; remember();
+  clearTimeout(plans); tour = -1; target = null; flung = 0; grabbed = null;
+  hush(); paint();
+  const gone = () => { box.hidden = true; box.classList.remove("is-leaving"); box.dataset.mood = ""; };
+  if (!box.hidden && !calm()) { Object.assign(to, atKnob()); box.dataset.mood = "sad"; pose(""); box.classList.add("is-leaving"); play.fly(false); wakeUp(); clearTimeout(leaving); leaving = setTimeout(gone, 520); } else gone();
+  app.tell?.("Chillar’s gone. His coin is up top", wake, "Bring back");
+}
+
+function popOut() {
+  clearTimeout(leaving);
+  box.classList.remove("is-leaving");
+  arrive(view);
+  if (box.hidden || calm()) return;
+  Object.assign(at, atKnob(), { vx: 0, vy: 0 });
+  box.classList.add("is-arriving"); setTimeout(() => box.classList.remove("is-arriving"), 500);
+  play.fly(true);
+  wakeUp();
 }
 
 let app = {}; let asking = null;
@@ -219,6 +265,7 @@ export function openAsk(first) {
     const job = r.do;
     if (r.maybe) { speak(r, [[r.maybe.yes || "We spent it", () => put([r.maybe.log])], ...(r.maybe.price ? [["Just thinking", () => answer(`can I afford ${r.maybe.price}?`)]] : []), [r.maybe.price ? "Neither" : "No", () => speak({ text: "Okay. I’ve saved nothing." })]]); return; }
     if (!job) { speak(r, follow(r.act)); return; }
+    if (job.type === "away") { sendAway(); return; }
     if (job.type === "quiet") { hush(); setChillar("quiet"); return; }
     if (job.type === "tip") { const t = pickTip(true); speak(t || { text: "Nothing urgent. Enjoy it while it lasts." }, t && follow(t.act)); return; }
     if (job.type === "log") { put(job.items); return; }
@@ -250,7 +297,7 @@ export function openAsk(first) {
     try { ears.start(); } catch { me.ears = null; mic.classList.remove("is-on"); }
   }
 
-  bubble = h("div", { class: "yell yell--ask", role: "dialog", "aria-label": "Ask Chillar" }, line, row, form, chips, h("button", { type: "button", class: "x yell-x", "aria-label": "Close", onclick: () => { hush(); home(); } }, "×"));
+  bubble = h("div", { class: "yell yell--ask", role: "dialog", "aria-label": "Ask Chillar" }, line, row, form, chips, h("button", { type: "button", class: "quiet yell-hide", onclick: () => { sendAway(); knob?.focus({ preventScroll: true }); } }, "Hide Chillar"), h("button", { type: "button", class: "x yell-x", "aria-label": "Close", onclick: () => { hush(); home(); } }, "×"));
   document.body.append(bubble);
   asking = me;
   spoke = Date.now();
@@ -292,7 +339,7 @@ function guide(n) {
   const stop = TOUR[n];
   show(stop, () => setTimeout(() => { if (tour === n) say({ text: stop.text, stay: 1, buttons: [[n === TOUR.length - 1 ? "Done" : "Next", () => guide(n + 1)], ["Stop", () => { tour = -1; home(); }]] }); }, 520));
 }
-export const startTour = () => { if (mem.mode === "off") { mem.mode = "loud"; remember(); arrive(view); } guide(0); };
+export const startTour = () => { if (mem.mode === "off") { mem.mode = mem.last || "loud"; remember(); popOut(); paint(); } guide(0); };
 
 /* ---------- deciding when to speak ---------- */
 
@@ -313,6 +360,7 @@ function speakUp() {
 
 function arrive(name) {
   view = name;
+  if (knob) knob.hidden = !HOMES.includes(name);
   const here = HOMES.includes(name) && mem.mode !== "off";
   if (!here) { hush(); box.hidden = true; return; }
   if (box.hidden) { box.hidden = false; const b = bounds(); at.x = side === "right" ? innerWidth + 40 : -160; at.y = b.t + 60; at.vx = at.vy = 0; }

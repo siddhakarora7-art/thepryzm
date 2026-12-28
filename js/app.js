@@ -1,6 +1,6 @@
 import { openAccount, statusLine } from "./account.js";
 import { account, hasCloud, onCloud, resume } from "./cloud.js";
-import { chillarMode, onAnswer, onLogged, setChillar, startChillar, startTour, visit } from "./chillar.js";
+import { chillarButton, chillarMode, onAnswer, onLogged, setChillar, startChillar, startTour, visit } from "./chillar.js";
 import { $, h, calm, countTo, kinetic } from "./dom.js";
 import { daresPanel, judgeDare, onDare } from "./dares.js";
 import { decodeOwe, wrap } from "./extras.js";
@@ -32,10 +32,10 @@ const toYou = (line) => (you() ? line.replace(/([.!?])$/, `, ${you()}$1`) : line
 
 /* ---------- small pieces ---------- */
 
-function toast(text, undo) {
+function toast(text, undo, label = "Undo") {
   const el = h("div", { class: "toast" }, h("span", {}, text));
   const gone = setTimeout(() => el.remove(), undo ? 6000 : 3600);
-  if (undo) el.append(h("button", { type: "button", onclick: () => { clearTimeout(gone); el.remove(); undo(); } }, "Undo"));
+  if (undo) el.append(h("button", { type: "button", onclick: () => { clearTimeout(gone); el.remove(); undo(); } }, label));
   // One at a time: undoing an older change would also take back everything after it.
   $("#toasts").replaceChildren(el);
 }
@@ -871,8 +871,8 @@ function openSettings() {
     kids.push(h("h3", {}, "Your month"), h("p", {}, "Not set up yet."), h("div", { class: "row" }, h("a", { class: "btn btn--small btn--main", href: "#today", onclick: close }, "Set up my month")));
   }
 
-  const loudness = h("select", { "aria-label": "How loud Chillar is", onchange: () => { const m2 = loudness.value; close(); setChillar(m2); } }, [["loud", "Yells when something’s worth yelling about"], ["quiet", "Only speaks when tapped"], ["off", "Gone (rude)"]].map(([v, t]) => h("option", { value: v, selected: v === chillarMode() }, t)));
-  kids.push(h("h3", {}, "Chillar"), h("p", {}, "The loud flying coin. Tap him to ask about your money or log a spend from any page."), h("div", { class: "fields" }, h("div", { class: "field" }, loudness)), h("div", { class: "row" }, btn("Give me the tour", () => { close(); startTour(); }, "btn--small")));
+  const loudness = h("select", { "aria-label": "How loud Chillar is", onchange: () => { const m2 = loudness.value; close(); setChillar(m2); } }, [["loud", "Yells when something’s worth yelling about"], ["quiet", "Only speaks when tapped"], ["off", "Hidden (rude)"]].map(([v, t]) => h("option", { value: v, selected: v === chillarMode() }, t)));
+  kids.push(h("h3", {}, "Chillar"), h("p", {}, "The loud flying coin. Tap him to ask about your money or log a spend from any page. The coin in the top bar hides him or brings him back."), h("div", { class: "fields" }, h("div", { class: "field" }, loudness)), h("div", { class: "row" }, btn("Give me the tour", () => { close(); startTour(); }, "btn--small")));
 
   const file = h("input", { type: "file", accept: "application/json,.json", class: "sr", tabindex: -1, "aria-hidden": "true", onchange: async () => {
     try {
@@ -995,7 +995,7 @@ function render(moved = false) {
 printRosette();
 dressRay(S().profile?.ray);
 $("#brandRay").append(drawRay());
-$("#openSettings").before(soundButton());
+$("#openSettings").before(chillarButton(), soundButton());
 // The sky takes a moment to load; the page works without it, and it settles in behind.
 world.start($("#world")).then(() => {
   world.dress(rayLook());
@@ -1024,6 +1024,7 @@ route();
 document.documentElement.classList.add("ready");
 startChillar(view, {
   log: logText,
+  tell: toast,
   settings: () => openSettings(),
   undo: (id) => act("Removed", (s) => { s.entries = s.entries.filter((e) => e.id !== id); }),
   edit: (id, amount) => act("Changed", (s) => { s.entries.find((e) => e.id === id).amount = amount; }),

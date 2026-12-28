@@ -134,6 +134,8 @@ test("goals, friends, payday, bills and what's left", () => {
 test("he admits when he doesn't understand, and obeys when told to hush", () => {
   assert.equal(q("what is the meaning of life").lost, true);
   assert.equal(q("shut up").do.type, "quiet");
+  for (const t of ["go away", "Go away!", "hide chillar", "remove chillar", "bye", "leave me alone"]) assert.equal(q(t).do?.type, "away", t);
+  for (const t of ["bye bye party 200", "hide and seek 50", "remove that"]) assert.notEqual(q(t).do?.type, "away", t);
   assert.ok(q("").text);
   for (const t of ["hi", "help", "who are you", "thanks", "how can I save money", "undo", "asdf qwer", "₹₹₹", "how much", "can i", "afford"]) assert.doesNotMatch(flat(q(t)), /undefined|NaN|null|Infinity/, t);
 });

@@ -155,6 +155,7 @@ export function ask(input, s, { today }) {
   const amount = Math.round(amountIn(t)?.n || 0);
   const question = /\?\s*$/.test(input) || /^(how|hows|what|whats|where|wheres|when|whens|who|whos|can|could|should|do|did|does|am|is|are|will|which|show|aaj kitna|mera kitna|kitna|kitne|kab|kaha)\b/.test(t);
 
+  if (/^(please )?(go away|get lost|leave me alone|bye+|(hide|disappear|leave)( yourself| chillar)?|remove (yourself|chillar)|jao|bhag( ja)?|chale? jao?)$/.test(t)) return { do: { type: "away" } };
   if (/^(shut up|quiet|chup|be quiet|stop yelling|shh+)\b/.test(t)) return { do: { type: "quiet" } };
   if (/^(hi+|hey+|hello|oye|yo|namaste|sup)\b/.test(t) && !amount && t.split(" ").length < 4) return { text: "OYE! Ask me something. “Can I afford 500?” Go on.", mood: "happy" };
   if (/^(thanks?|thank you|thx|shukriya|love you|i love you|good (boy|job|coin))\b/.test(t)) return { text: "Stop it. You’ll make me shine.", mood: "happy" };
